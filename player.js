@@ -65,9 +65,9 @@
   var BEVEL = "inset -1px -1px #0a0a0a,inset 1px 1px #fff,inset -2px -2px #808080,inset 2px 2px #dfdfdf";
   var THEME_CSS = [
     "#sltv{--tbg:#ffd6e7;--tfg:#5a2340;--tln:#5a2340;--msg:rgba(90,35,64,.9);--mfg:#fff;--font:" + F_COMIC + ";font-family:var(--font)}",
-    "#ptv-tap span{background:var(--tbg);color:var(--tfg);border:3px solid var(--tln);box-shadow:5px 5px 0 var(--tln);font-size:40px;padding:18px 34px;font-family:var(--font)}",
-    "#ptv-badge{position:absolute;left:18px;top:14px;display:none;background:var(--tbg);color:var(--tfg);border:2px solid var(--tln);font-size:26px;padding:4px 14px;font-family:var(--font)}",
-    "#ptv-msg{position:absolute;left:0;right:0;bottom:0;display:none;background:var(--msg);color:var(--mfg);font-size:24px;padding:10px 16px;font-family:var(--font)}",
+    "#ptv-tap span{background:var(--tbg);color:var(--tfg);border:3px solid var(--tln);box-shadow:5px 5px 0 var(--tln);font-size:calc(40px*var(--k,1));padding:calc(18px*var(--k,1)) calc(34px*var(--k,1));font-family:var(--font)}",
+    "#ptv-badge{position:absolute;left:calc(18px*var(--k,1));top:calc(14px*var(--k,1));display:none;background:var(--tbg);color:var(--tfg);border:2px solid var(--tln);font-size:calc(26px*var(--k,1));padding:calc(4px*var(--k,1)) calc(14px*var(--k,1));font-family:var(--font)}",
+    "#ptv-msg{position:absolute;left:0;right:0;bottom:0;display:none;background:var(--msg);color:var(--mfg);font-size:calc(24px*var(--k,1));padding:calc(10px*var(--k,1)) calc(16px*var(--k,1));font-family:var(--font)}",
     "#ptv-idle{position:absolute;inset:0;overflow:hidden;background:#000;display:block}",
     "#ptv-box{position:absolute;left:0;top:0;width:1024px;height:576px;transform-origin:0 0;overflow:hidden}",
     "#ptv-canvas,#ptv-fx,#ptv-layer{position:absolute;left:0;top:0;width:1024px;height:576px}",
@@ -141,7 +141,7 @@
     ".t-minimal{--tbg:#151515;--tfg:#e8e8e8;--tln:#444;--msg:rgba(0,0,0,.88);--font:" + F_MIN + "}",
     ".t-minimal #ptv-tap span,.t-minimal #ptv-badge{box-shadow:none;border-width:1px;border-radius:10px}",
     ".ptv-min{position:absolute;left:0;right:0;top:160px;color:#e8e8e8;font-family:" + F_MIN + "}",
-    ".ptv-mclock{font-size:168px;font-weight:200;line-height:1;letter-spacing:-2px}",
+    ".ptv-mclock{font-size:150px;white-space:nowrap;font-weight:200;line-height:1;letter-spacing:-2px}",
     ".ptv-mdate{font-size:24px;color:#8a8a8a;margin-top:14px}",
     ".t-minimal .ptv-foot{color:#555}",
     // radio card
@@ -362,33 +362,33 @@
   function inSpan(today, h) { var n = daysBetween(h.date, today); return n >= h.span[0] && n <= h.span[1]; }
 
   var SEGMENTS = {   // between two sabbats
-    samhain: { title: "the dark half", sub: "late autumn \u00B7 candles, quilts & warm tea", look: "darkhalf" },
-    earlywinter: { title: "early winter", sub: "first snow \u00B7 frost & quiet woods", look: "earlywinter" },
-    yule: { title: "deep winter", sub: "rest, dream & keep the hearth warm", look: "winter" },
-    imbolc: { title: "the thaw", sub: "late winter \u00B7 seeds are waiting", look: "thaw" },
-    ostara: { title: "spring", sub: "everything is waking up", look: "spring" },
-    beltane: { title: "early summer", sub: "green & growing", look: "earlysummer" },
-    litha: { title: "high summer", sub: "long golden days", look: "summer" },
-    lammas: { title: "harvest season", sub: "late summer \u00B7 gathering in", look: "harvest" },
-    mabon: { title: "autumn", sub: "apples, woodsmoke & falling leaves", look: "autumn" }
+    samhain: { title: "late autumn", sub: "", look: "darkhalf" },
+    earlywinter: { title: "early winter", sub: "", look: "earlywinter" },
+    yule: { title: "winter", sub: "", look: "winter" },
+    imbolc: { title: "late winter", sub: "", look: "thaw" },
+    ostara: { title: "spring", sub: "", look: "spring" },
+    beltane: { title: "early summer", sub: "", look: "earlysummer" },
+    litha: { title: "summer", sub: "", look: "summer" },
+    lammas: { title: "late summer", sub: "", look: "harvest" },
+    mabon: { title: "autumn", sub: "", look: "autumn" }
   };
-  var SCENES = {   // title, small line above, line below, look
-    newyear: ["happy new year", "new year", "new beginnings \u2726 may the year be gentle", "newyear"],
-    seollal: ["\uC0C8\uD574 \uBCF5 \uB9CE\uC774 \uBC1B\uC73C\uC138\uC694", "seollal \u00B7 korean lunar new year", "happy new year \u2661 lots of luck", "seollal"],
-    valentine: ["happy valentine's day", "valentine's day", "all my love \u2661", "valentine"],
-    imbolc: ["blessed imbolc", "wheel of the year \u00B7 sabbat", "brigid's fire \u00B7 first stirrings of spring", "imbolc"],
-    ostara: ["blessed ostara", "wheel of the year \u00B7 spring equinox", "light & dark in balance", "ostara"],
-    easter: ["happy easter", "easter \u00B7 spring", "spring blessings \u2661", "easter"],
-    beltane: ["blessed beltane", "wheel of the year \u00B7 may day", "fire & flowers", "beltane"],
-    litha: ["blessed litha", "wheel of the year \u00B7 summer solstice", "the longest day \u2600", "litha"],
-    july4: ["happy 4th of july", "independence day", "summer nights & fireflies", "july4"],
-    lammas: ["blessed lammas", "wheel of the year \u00B7 first harvest", "bread, grain & gratitude", "lammas"],
-    chuseok: ["\uC990\uAC70\uC6B4 \uCD94\uC11D", "chuseok \u00B7 korean harvest festival", "happy chuseok \u2661 full moon, full hearts", "chuseok"],
-    mabon: ["blessed mabon", "wheel of the year \u00B7 autumn equinox", "second harvest \u00B7 give thanks", "mabon"],
-    samhain: ["blessed samhain", "samhain \u00B7 halloween", "happy halloween \u2661 the veil is thin", "samhain"],
-    thanksgiving: ["happy thanksgiving", "thanksgiving \u00B7 harvest home", "harvest blessings \u2661 warm hearts & full tables", "thanksgiving"],
-    yule: ["blessed yule", "wheel of the year \u00B7 winter solstice", "the sun returns \u2600", "yule"],
-    christmas: ["merry christmas", "christmas \u00B7 yuletide", "cozy hearts & warm candles \u2661", "christmas"]
+  var SCENES = {   // title, (unused), (unused), look
+    newyear: ["happy new year", "", "", "newyear"],
+    seollal: ["\uC124\uB0A0", "", "", "seollal"],
+    valentine: ["happy valentine's day", "", "", "valentine"],
+    imbolc: ["imbolc", "", "", "imbolc"],
+    ostara: ["ostara", "", "", "ostara"],
+    easter: ["happy easter", "", "", "easter"],
+    beltane: ["beltane", "", "", "beltane"],
+    litha: ["litha", "", "", "litha"],
+    july4: ["happy 4th of july", "", "", "july4"],
+    lammas: ["lammas", "", "", "lammas"],
+    chuseok: ["\uCD94\uC11D", "", "", "chuseok"],
+    mabon: ["mabon", "", "", "mabon"],
+    samhain: ["samhain", "", "", "samhain"],
+    thanksgiving: ["happy thanksgiving", "", "", "thanksgiving"],
+    yule: ["happy yule", "", "", "yule"],
+    christmas: ["merry christmas", "", "", "christmas"]
   };
   function sceneFor(now) {
     var today = dayOnly(now), y = today.getFullYear(), i, h, hit = null;
@@ -822,13 +822,11 @@
     var sc = sceneFor(now), L = drawSeasons(sc);
     root.setAttribute("data-dark", L.ink ? "1" : "0");
     var card = el("div", { "class": "ptv-scard" }, layer);
-    el("div", { "class": "ptv-kicker", text: sc.kicker }, card);
     el("div", { "class": "ptv-title", text: sc.title }, card);
-    el("div", { "class": "ptv-sub", text: sc.sub }, card);
     clockEls.push(el("div", { "class": "ptv-sclock" }, card));
     dateEls.push(el("div", { "class": "ptv-sdate" }, card));
     if (sc.next) el("div", { "class": "ptv-next", text: sc.next }, card);
-    el("div", { "class": "ptv-foot", text: "\u2661 puppy tv \u00B7 nothing on yet" }, layer);
+    el("div", { "class": "ptv-foot", text: "\u2661 puppy tv" }, layer);
     particles(fx, L.fx, L.n); flameGlows(fx);
     lastScene = sc;
   }
@@ -889,7 +887,7 @@
     var top = el("div", { "class": "ptv-ntop" }, layer);
     clockEls.push(el("div", { "class": "ptv-nclock" }, top));
     dateEls.push(el("div", { "class": "ptv-ndate" }, top));
-    el("div", { "class": "ptv-foot", text: "\u2661 puppy tv \u00B7 " + sky.name + " \u00B7 nothing on yet" }, layer);
+    el("div", { "class": "ptv-foot", text: "\u2661 puppy tv" }, layer);
   }
 
   // ---------- retro tv ----------
@@ -926,7 +924,7 @@
     el("div", { "class": "w98-face", text: "(\u1422\u2022\u1D25\u2022\u1422)" }, body);
     var tx = el("div", { "class": "w98-text" }, body);
     el("div", { text: "puppy tv is on standby." }, tx);
-    el("div", { text: "nothing on yet \u2661 touch the tv to pick something." }, tx);
+    el("div", { text: "touch the tv to pick something." }, tx);
     clockEls.push(el("div", { "class": "w98-clock" }, tx));
     el("div", { "class": "w98 w98-ok", text: "OK" }, el("div", { "class": "w98-row" }, win));
     var task = el("div", { "class": "w98 w98-task" }, layer);
@@ -962,11 +960,25 @@
   var layer = el("div", { id: "ptv-layer" }, box);
   C = cv.getContext("2d");
   var clockEls = [], dateEls = [], curSig = "", curTheme = "", lastScene = null;
+  // fit the whole 1024x576 picture inside the screen (never crop), whatever size/shape the media face is.
+  // the empty bands (if the face isn't 16:9) get a soft blurred copy of the background.
   function fit() {
-    var w = window.innerWidth || 1024, h = window.innerHeight || 576, s = Math.max(w / W, h / H);
+    var w = document.documentElement.clientWidth || window.innerWidth || 1024, h = document.documentElement.clientHeight || window.innerHeight || 576;
+    var s = Math.min(w / W, h / H);
+    root.style.setProperty("--k", Math.max(0.45, s).toFixed(4));
     box.style.transform = "translate(" + ((w - W * s) / 2).toFixed(1) + "px," + ((h - H * s) / 2).toFixed(1) + "px) scale(" + s.toFixed(4) + ")";
   }
+  // fill the empty bands with the picture's own top and bottom edge colours, so they blend in
+  function edgeColor(y) {
+    var d = C.getImageData(0, y, W, 1).data, r = 0, g = 0, b = 0, n = 0, i;
+    for (i = 0; i < d.length; i += 16) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
+    return "rgb(" + Math.round(r / n) + "," + Math.round(g / n) + "," + Math.round(b / n) + ")";
+  }
+  function paintBack() {
+    try { idle.style.background = "linear-gradient(" + edgeColor(1) + " 0%," + edgeColor(1) + " 30%," + edgeColor(H - 2) + " 70%," + edgeColor(H - 2) + " 100%)"; } catch (e) {}
+  }
   window.addEventListener("resize", fit); fit();
+  setTimeout(fit, 500); setTimeout(fit, 2000);
   function wantedTheme() { return themeName(Q.theme || (S && S.theme) || CFG.theme || "pink"); }
   function drawTheme(t, now) {
     layer.textContent = ""; fx.textContent = ""; clockEls = []; dateEls = []; flames = [];
@@ -990,13 +1002,13 @@
     var bb = el("span", { "class": "w98-btns" }, bar);
     ["_", "\u00D7"].forEach(function (x) { el("span", { "class": "w98 w98-b", text: x }, bb); });
     var body = el("div", { "class": "prad-body" }, r);
-    el("div", { "class": "prad-kicker", text: "\u266A now playing on puppy radio \u266A" }, body);
+    el("div", { "class": "prad-kicker", text: "\u266A puppy radio" }, body);
     el("div", { "class": "prad-name", text: S.title || "a little radio station" }, body);
     if (S.genre) el("div", { "class": "prad-genre", text: S.genre }, body);
     var eq = el("div", { "class": "prad-eq" }, body);
     for (var i = 0; i < 9; i++) { var b = el("span", null, eq); b.style.animationDelay = "-" + (i * 0.37 % 1.3).toFixed(2) + "s"; b.style.animationDuration = (0.9 + (i * 0.23 % 0.7)).toFixed(2) + "s"; }
     clockEls.push(el("div", { "class": "prad-clock" }, body));
-    el("div", { "class": "prad-live", text: "\u25CF live \u00B7 everyone hears the same station" }, body);
+    el("div", { "class": "prad-live", text: "\u25CF live" }, body);
   }
   function tickIdle(force) {
     var t = wantedTheme();
@@ -1004,7 +1016,7 @@
     if (idle.style.display === "none" && !force) return;
     var now = viewNow();
     var sig = (S && S.mode === "radio" ? "radio:" + S.src + "|" : "") + t + "|" + (t === "nature" ? ymd(now) + "|" + Math.floor((now.getHours() * 60 + now.getMinutes()) / 5) : t === "seasons" ? ymd(now) : "");
-    if (sig !== curSig || force) { curSig = sig; drawTheme(t, now); }
+    if (sig !== curSig || force) { curSig = sig; drawTheme(t, now); paintBack(); fit(); }
     var ts = fmtTime(now), ds = fmtDate(now);
     clockEls.forEach(function (e) {
       if (!e._t) { e.textContent = ""; e._t = el("span", null, e); el("span", { "class": "ptv-slt", text: "SLT" }, e); }
@@ -1100,9 +1112,14 @@
     var m = u.match(/vimeo\.com\/(?:video\/|channels\/[^\/]+\/|groups\/[^\/]+\/videos\/)?(\d+)/);
     return m ? m[1] : null;
   }
+  function iaId(u) {
+    var m = u.match(/^https?:\/\/(?:www\.)?archive\.org\/details\/([A-Za-z0-9._-]+)/i);
+    return m ? m[1] : null;
+  }
   function kindOf(u) {
     if (ytId(u)) return "yt";
     if (vimeoId(u)) return "vimeo";
+    if (iaId(u)) return "ia";
     if (/\.m3u8(\?|#|$)/i.test(u)) return "hls";
     return "file";
   }
@@ -1188,6 +1205,43 @@
       if (hls) try { hls.destroy(); } catch (e) {}
       v.remove();
     };
+  }
+
+  // ---- an Internet Archive item: look up its video file, then play it like any other file ----
+  var IA_FORMATS = ["h.264 ia", "h.264", "512kb mpeg4", "mpeg4"];   // smaller / most playable first
+  function iaPick(files) {
+    var best = null, rank = 99;
+    (files || []).slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name), undefined, { numeric: true }); })
+      .forEach(function (f) {
+        if (!/\.(mp4|m4v)$/i.test(f.name || "") || f["private"] === "true") return;
+        var r = IA_FORMATS.indexOf(String(f.format || "").toLowerCase());
+        if (r < 0) r = IA_FORMATS.length;
+        if (r < rank) { rank = r; best = f; }
+      });
+    return best;
+  }
+  function IaAdapter(src) {
+    var inner = null, dead = false, self = this, id = iaId(src);
+    this.hardSeekSec = 2.0;
+    this.softSync = true;
+    this.live = false;
+    this.ready = fetch("https://archive.org/metadata/" + encodeURIComponent(id))
+      .then(function (r) { if (!r.ok) throw new Error("archive.org said " + r.status); return r.json(); })
+      .then(function (m) {
+        var f = iaPick(m.files);
+        if (!f) throw new Error("this archive item has no video that plays here");
+        if (dead) return;
+        inner = new FileAdapter("https://archive.org/download/" + encodeURIComponent(id) + "/" + f.name.split("/").map(encodeURIComponent).join("/"), false);
+        return inner.ready;
+      });
+    this.time = function () { return inner ? inner.time() : 0; };
+    this.seek = function (t) { if (inner) inner.seek(t); };
+    this.play = function () { if (inner) inner.play(); };
+    this.pause = function () { if (inner) inner.pause(); };
+    this.playing = function () { return inner ? inner.playing() : false; };
+    this.duration = function () { var d = inner ? inner.duration() : 0; if (d === Infinity) self.live = true; return d; };
+    this.setRate = function (r) { if (inner) inner.setRate(r); };
+    this.destroy = function () { dead = true; if (inner) inner.destroy(); };
   }
 
   // ---- live radio stream (audio only; everyone just tunes in, there is nothing to time-sync) ----
@@ -1337,6 +1391,113 @@
     }
   }
 
+  // ---------- shared reading: one page at a time, same page for everyone ----------
+  // Books are plain text files in a "books" folder next to player.js.
+  var BOOKS = CFG.booksBase || (document.currentScript && document.currentScript.src
+    ? document.currentScript.src.replace(/[?#].*$/, "").replace(/[^\/]*$/, "") + "books/" : "books/");
+  var PAGE_LINES = 10, LINE_CHARS = 60;
+
+  // Split by counting characters, never by measuring, so every viewer gets identical pages.
+  function paginate(text) {
+    var pages = [], page = [], used = 0;
+    function flush() {
+      while (page.length && page[page.length - 1] === "") page.pop();
+      if (page.length) pages.push(page.join("\n"));
+      page = []; used = 0;
+    }
+    function add(line) {
+      if (used >= PAGE_LINES) flush();
+      page.push(line); used++;
+    }
+    function wrap(s) {
+      var out = [];
+      while (s.length > LINE_CHARS) {
+        var cut = s.lastIndexOf(" ", LINE_CHARS);
+        if (cut < 20) cut = LINE_CHARS;
+        out.push(s.slice(0, cut));
+        s = s.slice(cut).replace(/^ +/, "");
+      }
+      out.push(s);
+      return out;
+    }
+    text.replace(/\r/g, "").split(/\n[ \t]*\n+/).forEach(function (block) {
+      var lines = block.split("\n").map(function (l) { return l.replace(/\s+$/, ""); }).filter(function (l) { return l.trim(); });
+      if (!lines.length) return;
+      var total = lines.reduce(function (n, l) { return n + l.length; }, 0);
+      // short lines = a poem or a list: keep its line breaks. Otherwise re-flow the paragraph.
+      if (!(lines.length > 1 && total / lines.length < 52)) lines = [lines.map(function (l) { return l.trim(); }).join(" ")];
+      if (used > 0) { if (used >= PAGE_LINES - 1) flush(); else add(""); }
+      lines.forEach(function (l) { wrap(l).forEach(add); });
+    });
+    flush();
+    return pages.length ? pages : ["(this book is empty)"];
+  }
+
+  var bookStyle = el("style", null, document.head || document.body);
+  // the book sits on top of your theme's picture, framed the same way as the radio card
+  bookStyle.textContent = [
+    "#ptv-read{position:absolute;inset:0;display:none;overflow:hidden}",
+    "#ptv-sheet{position:absolute;left:0;top:0;width:1024px;height:576px;transform-origin:0 0;text-align:left}",
+    "#ptv-card{position:absolute;left:112px;top:20px;width:800px;height:506px;box-sizing:border-box}",
+    "#ptv-bbar{display:none}",
+    "#ptv-btitle,#ptv-bfoot{position:absolute;left:34px;right:34px;font:18px var(--font);opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}",
+    "#ptv-btitle{top:14px}#ptv-bfoot{bottom:12px}",
+    "#ptv-bpage{position:absolute;left:36px;right:28px;top:56px;height:400px;overflow:hidden;white-space:pre-wrap;font:26px/40px Georgia,'Times New Roman','Noto Serif',serif}",
+    // hide the theme's own clock cards while reading (like the radio does)
+    "#sltv[data-book] .ptv-scard,#sltv[data-book] .ptv-ntop,#sltv[data-book] .w98-win,#sltv[data-book] .ptv-min,#sltv[data-book] .ptv-rbox,#sltv[data-book] .ptv-pwrap,#sltv[data-book] .ptv-foot{display:none}",
+    ".t-pink #ptv-card{background:#fff;color:#5a2340;border:3px solid #5a2340;box-shadow:6px 6px 0 #5a2340}",
+    ".t-nature #ptv-card{background:rgba(255,250,240,.93);color:#2f3a34;border-radius:22px;box-shadow:0 6px 24px rgba(30,30,40,.35)}",
+    ".t-seasons #ptv-card{background:rgba(253,246,232,.95);color:#4a3222;border:3px solid rgba(74,50,34,.85);border-radius:26px 14px 30px 12px/14px 28px 12px 24px;box-shadow:4px 6px 0 rgba(74,50,34,.22)}",
+    ".t-retro #ptv-card{background:#111;color:#fff;border:4px solid #eee}",
+    ".t-retro #ptv-bpage{font:20px/40px " + F_MONO + "}",
+    ".t-minimal #ptv-card{background:#151515;color:#e8e8e8;border:1px solid #444;border-radius:10px}",
+    ".t-win98 #ptv-card{background:#c0c0c0;color:#000;box-shadow:" + BEVEL + "}",
+    ".t-win98 #ptv-bbar{display:block;position:absolute;left:3px;right:3px;top:3px;padding:4px 8px;font:bold 17px " + F_98 + ";color:#fff;background:linear-gradient(90deg,#000080,#1084d0)}",
+    ".t-win98 #ptv-btitle{top:36px}",
+    ".t-win98 #ptv-bpage{top:60px;left:10px;right:10px;padding:6px 20px 0;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}"
+  ].join("");
+  var read = el("div", { id: "ptv-read" }, root);
+  root.insertBefore(read, tap);
+  var sheet = el("div", { id: "ptv-sheet" }, read);
+  var card = el("div", { id: "ptv-card" }, sheet);
+  el("div", { id: "ptv-bbar", text: "\u2661 puppy book.exe" }, card);
+  var bTitle = el("div", { id: "ptv-btitle" }, card);
+  var bPage = el("div", { id: "ptv-bpage" }, card);
+  var bFoot = el("div", { id: "ptv-bfoot" }, card);
+  var bookId = null, bookPages = null, pagesSentFor = null;
+
+  function fitBook() {
+    var w = document.documentElement.clientWidth || 1024, h = document.documentElement.clientHeight || 576;
+    var s = Math.min(w / 1024, h / 576);
+    sheet.style.transform = "translate(" + ((w - 1024 * s) / 2).toFixed(1) + "px," + ((h - 576 * s) / 2).toFixed(1) + "px) scale(" + s.toFixed(4) + ")";
+  }
+  window.addEventListener("resize", fitBook);
+
+  function drawPage() {
+    if (!S || !bookPages) return;
+    var i = Math.max(0, Math.min(bookPages.length - 1, S.pos || 0));
+    bPage.textContent = bookPages[i];
+    bFoot.textContent = "page " + (i + 1) + " of " + bookPages.length;
+    if (!S.dur && pagesSentFor !== S.v) { pagesSentFor = S.v; post("pages|" + S.v + "|" + bookPages.length); }
+  }
+
+  function showBook(on) {
+    read.style.display = on ? "block" : "none";
+    if (on) root.setAttribute("data-book", "1"); else root.removeAttribute("data-book");
+    if (!on) return;
+    fitBook();
+    bTitle.textContent = S.title || "";
+    var id = String(S.src).replace(/[^0-9a-z-]/gi, "");
+    if (id !== bookId) {
+      bookId = id; bookPages = null;
+      bPage.textContent = "opening the book..."; bFoot.textContent = "";
+      fetch(BOOKS + id + ".txt")
+        .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
+        .then(function (t) { if (id !== bookId) return; bookPages = paginate(t); drawPage(); })
+        .catch(function (e) { if (id !== bookId) return; bookId = null; bPage.textContent = "(╥﹏╥) i can't open this book (" + e.message + "). is the books folder uploaded next to player.js?"; });
+    } else drawPage();
+  }
+
   // ---------- apply state ----------
   var lastSeekAt = 0;
   function apply() {
@@ -1355,12 +1516,15 @@
         if (k === "radio") player = new RadioAdapter(S.src);
         else if (k === "yt") player = new YTAdapter(src, targetSec());
         else if (k === "vimeo") player = new VimeoAdapter(src);
+        else if (k === "ia") player = new IaAdapter(src);
         else player = new FileAdapter(src, k === "hls");
         var mine = player;
         player.ready.then(function () { if (mine === player) { syncNow(true); } })
           .catch(function (e) { onPlayerError(e.message); });
       }
     }
+    var reading = S.mode === "book" && !!S.src;
+    showBook(reading);
     idle.style.display = src && !radio ? "none" : "block";
     tickIdle();
     badge.style.display = src && !radio && !S.playing ? "block" : "none";
