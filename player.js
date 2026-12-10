@@ -57,14 +57,31 @@
 
   var root = document.getElementById("sltv") || el("div", { id: "sltv" }, document.body);
   root.textContent = "";
-  var F_HAND = "'Segoe Print','Bradley Hand','Comic Sans MS','Chalkboard SE','Comic Neue','Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',cursive";
+  var F_HAND = "'Comic Sans MS','Chalkboard SE','Comic Neue','Segoe Print','Bradley Hand','Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',cursive";
   var F_COMIC = "'Comic Sans MS','Chalkboard SE','Comic Neue','Trebuchet MS','Malgun Gothic',sans-serif";
   var F_98 = "'MS Sans Serif','Microsoft Sans Serif',Tahoma,Geneva,'DejaVu Sans',sans-serif";
   var F_MONO = "'Courier New',Courier,'Liberation Mono',monospace";
   var F_MIN = "'Segoe UI Light','Segoe UI','Helvetica Neue',Helvetica,Arial,sans-serif";
   var BEVEL = "inset -1px -1px #0a0a0a,inset 1px 1px #fff,inset -2px -2px #808080,inset 2px 2px #dfdfdf";
+  var shape = 0;   // width / height of the tv's screen face (0 = same as the page)
+  function pageW() { return document.documentElement.clientWidth || window.innerWidth || 1024; }
+  function pageH() { return document.documentElement.clientHeight || window.innerHeight || 576; }
+  function viewW() { return pageW(); }
+  function viewH() { return shape ? pageW() / shape : pageH(); }
+  function applyShape() {
+    var s = root.style;
+    s.padding = "0";
+    s.right = s.bottom = shape ? "auto" : "";
+    s.width = shape ? viewW() + "px" : "";
+    s.height = shape ? viewH() + "px" : "";
+    s.transformOrigin = "0 0";
+    s.transform = shape ? "scale(1," + (pageH() / viewH()).toFixed(5) + ")" : "";
+  }
+  window.addEventListener("resize", applyShape);
+
   var THEME_CSS = [
-    "#sltv{--tbg:#ffd6e7;--tfg:#5a2340;--tln:#5a2340;--msg:rgba(90,35,64,.9);--mfg:#fff;--font:" + F_COMIC + ";font-family:var(--font)}",
+    "#sltv{--tbg:#f4efe2;--tfg:#3b3426;--tln:#6b7a4f;--msg:rgba(59,52,38,.9);--mfg:#fbf7ea;--font:" + F_COMIC + ";font-family:var(--font)}",
+    "#sltv.t-pink{--tbg:#ffd6e7;--tfg:#5a2340;--tln:#5a2340;--msg:rgba(90,35,64,.9);--mfg:#fff}",
     "#ptv-tap span{background:var(--tbg);color:var(--tfg);border:3px solid var(--tln);box-shadow:5px 5px 0 var(--tln);font-size:calc(40px*var(--k,1));padding:calc(18px*var(--k,1)) calc(34px*var(--k,1));font-family:var(--font)}",
     "#ptv-badge{position:absolute;left:calc(18px*var(--k,1));top:calc(14px*var(--k,1));display:none;background:var(--tbg);color:var(--tfg);border:2px solid var(--tln);font-size:calc(26px*var(--k,1));padding:calc(4px*var(--k,1)) calc(14px*var(--k,1));font-family:var(--font)}",
     "#ptv-msg{position:absolute;left:0;right:0;bottom:0;display:none;background:var(--msg);color:var(--mfg);font-size:calc(24px*var(--k,1));padding:calc(10px*var(--k,1)) calc(16px*var(--k,1));font-family:var(--font)}",
@@ -963,7 +980,7 @@
   // fit the whole 1024x576 picture inside the screen (never crop), whatever size/shape the media face is.
   // the empty bands (if the face isn't 16:9) get a soft blurred copy of the background.
   function fit() {
-    var w = document.documentElement.clientWidth || window.innerWidth || 1024, h = document.documentElement.clientHeight || window.innerHeight || 576;
+    var w = viewW(), h = viewH();
     var s = Math.min(w / W, h / H);
     root.style.setProperty("--k", Math.max(0.45, s).toFixed(4));
     box.style.transform = "translate(" + ((w - W * s) / 2).toFixed(1) + "px," + ((h - H * s) / 2).toFixed(1) + "px) scale(" + s.toFixed(4) + ")";
@@ -1444,7 +1461,7 @@
     "#ptv-bbar{display:none}",
     "#ptv-btitle,#ptv-bfoot{position:absolute;left:34px;right:34px;font:18px var(--font);opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}",
     "#ptv-btitle{top:14px}#ptv-bfoot{bottom:12px}",
-    "#ptv-bpage{position:absolute;left:36px;right:28px;top:56px;height:400px;overflow:hidden;white-space:pre-wrap;font:26px/40px Georgia,'Times New Roman','Noto Serif',serif}",
+    "#ptv-bpage{position:absolute;left:36px;right:28px;top:56px;height:400px;overflow:hidden;white-space:pre-wrap;font:22px/40px " + F_HAND + "}",
     // hide the theme's own clock cards while reading (like the radio does)
     "#sltv[data-book] .ptv-scard,#sltv[data-book] .ptv-ntop,#sltv[data-book] .w98-win,#sltv[data-book] .ptv-min,#sltv[data-book] .ptv-rbox,#sltv[data-book] .ptv-pwrap,#sltv[data-book] .ptv-foot{display:none}",
     ".t-pink #ptv-card{background:#fff;color:#5a2340;border:3px solid #5a2340;box-shadow:6px 6px 0 #5a2340}",
@@ -1482,7 +1499,7 @@
   }
 
   function fitBook() {
-    var w = document.documentElement.clientWidth || 1024, h = document.documentElement.clientHeight || 576;
+    var w = viewW(), h = viewH();
     var s = Math.min(w / 1024, h / 576);
     sheet.style.transform = "translate(" + ((w - 1024 * s) / 2).toFixed(1) + "px," + ((h - 576 * s) / 2).toFixed(1) + "px) scale(" + s.toFixed(4) + ")";
   }
@@ -1492,6 +1509,8 @@
     if (!S || !bookPages) return;
     var i = Math.max(0, Math.min(bookPages.length - 1, S.pos || 0));
     bPage.textContent = bookPages[i];
+    bPage.style.fontSize = "";
+    for (var size = 21; size >= 16 && bPage.scrollHeight > bPage.clientHeight + 1; size--) bPage.style.fontSize = size + "px";
     bFoot.textContent = "page " + (i + 1) + " of " + bookPages.length;
     turnBack.className = "ptv-turn" + (i > 0 ? "" : " off");
     turnNext.className = "ptv-turn" + (i < bookPages.length - 1 ? "" : " off");
@@ -1552,7 +1571,7 @@
   var exSheet = el("div", { id: "ptv-exsheet" }, exWrap);
 
   function fitEx() {
-    var w = document.documentElement.clientWidth || 1024, h = document.documentElement.clientHeight || 576;
+    var w = viewW(), h = viewH();
     var s = Math.min(w / 1024, h / 576);
     exSheet.style.transform = "translate(" + ((w - 1024 * s) / 2).toFixed(1) + "px," + ((h - 576 * s) / 2).toFixed(1) + "px) scale(" + s.toFixed(4) + ")";
   }
@@ -1877,6 +1896,8 @@
           .catch(function (e) { onPlayerError(e.message); });
       }
     }
+    var want = Number(S.aspect) > 500 && Number(S.aspect) < 4000 ? Number(S.aspect) / 1000 : 0;
+    if (want !== shape) { shape = want; applyShape(); fit(); fitBook(); fitEx(); }
     var reading = S.mode === "book" && !!S.src;
     showBook(reading);
     if (ex.stateV !== S.v) { ex.stateV = S.v; peek(); if (ex.view === "browse") drawEx(); }
