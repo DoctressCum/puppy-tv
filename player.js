@@ -1498,6 +1498,201 @@
     } else drawPage();
   }
 
+  // ---------- explorer: browse archive.org and the books right on the screen ----------
+  // Browsing is private to your own screen. Only picking something changes the tv,
+  // and that needs the code the tv sends you (unless the remote is open to anyone).
+  var EX_SHELVES = [
+    ["films", "collection:feature_films"], ["silent", "collection:silent_films"], ["cartoons", "collection:classic_cartoons"],
+    ["classic tv", "collection:classic_tv"], ["old shorts", "collection:prelinger"],
+    ["한국", "collection:(feature_films OR silent_films OR classic_tv) AND (language:Korean OR language:kor)"]
+  ];
+  var EX_ALL = "collection:(feature_films OR silent_films OR classic_cartoons OR classic_tv OR prelinger)";
+  var ex = { tab: "movies", query: EX_SHELVES[0][1], shelf: 0, page: 1, items: [], more: false, req: 0,
+             books: null, bshelf: 0, words: "", code: "", typed: "", view: "", pending: null, note: "" };
+
+  var exStyle = el("style", null, document.head || document.body);
+  exStyle.textContent = [
+    "#ptv-exbtn{position:absolute;right:calc(14px*var(--k,1));top:calc(14px*var(--k,1));cursor:pointer;background:var(--tbg);color:var(--tfg);border:2px solid var(--tln);font:calc(24px*var(--k,1)) var(--font);padding:calc(6px*var(--k,1)) calc(14px*var(--k,1))}",
+    "#ptv-ex{position:absolute;inset:0;display:none;overflow:hidden;background:var(--tbg);color:var(--tfg);font-family:var(--font)}",
+    ".t-win98 #ptv-ex,.t-win98 #ptv-exbtn{--tbg:#c0c0c0;--tfg:#000;--tln:#404040}",
+    "#ptv-exsheet{position:absolute;left:0;top:0;width:1024px;height:576px;transform-origin:0 0}",
+    ".xb{position:absolute;box-sizing:border-box;border:2px solid var(--tln);background:transparent;color:var(--tfg);font:19px var(--font);cursor:pointer;padding:0 6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center}",
+    ".xb.on{background:var(--tfg);color:var(--tbg)}",
+    ".xb.off{opacity:.35;cursor:default}",
+    ".xt{position:absolute;box-sizing:border-box;border:2px solid var(--tln);cursor:pointer;overflow:hidden;text-align:center;background:transparent}",
+    ".xt img{display:block;margin:6px auto 0;width:226px;height:120px;object-fit:contain;background:#000}",
+    ".xt div{margin:5px 8px 0;font-size:16px;line-height:20px;max-height:40px;overflow:hidden}",
+    ".xl{position:absolute;left:16px;right:16px;text-align:center;font-size:19px}"
+  ].join("");
+
+  var exBtn = el("div", { id: "ptv-exbtn", text: "⌕ explore" }, root);
+  var exWrap = el("div", { id: "ptv-ex" }, root);
+  var exSheet = el("div", { id: "ptv-exsheet" }, exWrap);
+
+  function fitEx() {
+    var w = document.documentElement.clientWidth || 1024, h = document.documentElement.clientHeight || 576;
+    var s = Math.min(w / 1024, h / 576);
+    exSheet.style.transform = "translate(" + ((w - 1024 * s) / 2).toFixed(1) + "px," + ((h - 576 * s) / 2).toFixed(1) + "px) scale(" + s.toFixed(4) + ")";
+  }
+  window.addEventListener("resize", fitEx);
+
+  function xbtn(text, x, y, w, h, fn, cls) {
+    var b = el("div", { "class": "xb" + (cls ? " " + cls : ""), text: text }, exSheet);
+    b.style.cssText = "left:" + x + "px;top:" + y + "px;width:" + w + "px;height:" + h + "px;line-height:" + (h - 4) + "px";
+    if (fn && cls !== "off") b.addEventListener("click", fn);
+    return b;
+  }
+  function xline(text, y) { var l = el("div", { "class": "xl", text: text }, exSheet); l.style.top = y + "px"; return l; }
+
+  function exOpen() { ex.view = "browse"; ex.note = ""; fitEx(); exWrap.style.display = "block"; if (!ex.items.length && ex.tab === "movies") loadMovies(); else drawEx(); }
+  function exClose() { ex.view = ""; exWrap.style.display = "none"; peek(); }
+  exBtn.addEventListener("click", exOpen);
+
+  // the explore button stays out of the way while a video plays; move the mouse to bring it back
+  var peekTimer = null;
+  function peek() {
+    var playing = S && S.mode === "sync" && S.playing;
+    exBtn.textContent = S && S.mode === "book" ? "\u2315" : "\u2315 explore";
+    exBtn.style.display = ex.view ? "none" : "block";
+    clearTimeout(peekTimer);
+    if (playing) peekTimer = setTimeout(function () { if (S && S.mode === "sync" && S.playing) exBtn.style.display = "none"; }, 4000);
+  }
+  window.addEventListener("mousemove", peek);
+
+  function jsonp(url) {
+    return new Promise(function (res, rej) {
+      var name = "ptvcb" + Date.now() + Math.floor(Math.random() * 1000), s = document.createElement("script");
+      function done() { clearTimeout(t); delete window[name]; s.remove(); }
+      var t = setTimeout(function () { done(); rej(new Error("no answer")); }, 15000);
+      window[name] = function (d) { done(); res(d); };
+      s.onerror = function () { done(); rej(new Error("could not reach it")); };
+      s.src = url + "&callback=" + name;
+      (document.head || document.body).appendChild(s);
+    });
+  }
+
+  function loadMovies() {
+    var mine = ++ex.req;
+    var url = "https://archive.org/advancedsearch.php?q=" + encodeURIComponent("(" + ex.query + ") AND mediatype:movies AND format:(h.264 OR MPEG4)")
+      + "&fl%5B%5D=identifier&fl%5B%5D=title&sort%5B%5D=downloads+desc&rows=8&page=" + ex.page + "&output=json";
+    ex.items = []; ex.note = "looking on archive.org..."; drawEx();
+    fetch(url).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .catch(function () { return jsonp(url); })
+      .then(function (d) {
+        if (mine !== ex.req) return;
+        var res = d.response || {};
+        ex.items = (res.docs || []).slice(0, 8).map(function (x) { return { id: String(x.identifier), title: String(x.title || x.identifier) }; });
+        ex.more = ex.page * 8 < (res.numFound || 0);
+        ex.note = ex.items.length ? "" : "nothing here (｡•́︿•̀｡)";
+        drawEx();
+      })
+      .catch(function (e) { if (mine !== ex.req) return; ex.note = "archive.org didn't answer (" + e.message + "). tap the shelf to retry."; drawEx(); });
+  }
+
+  function bookText(file) { return fetch(BOOKS + file).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); }); }
+  function rows(t) { return t.split(/\r?\n/).filter(Boolean).map(function (l) { return l.split("|"); }); }
+  function loadBooks() {
+    var mine = ++ex.req;
+    ex.items = []; ex.note = "opening the shelves..."; drawEx();
+    (ex.books ? Promise.resolve() : bookText("shelves.txt").then(function (t) { ex.books = rows(t); }))
+      .then(function () { return bookText(ex.books[ex.bshelf][0] + "-" + ex.page + ".txt"); })
+      .then(function (t) {
+        if (mine !== ex.req) return;
+        ex.items = rows(t).slice(0, 8).map(function (f) { return { id: f[0], title: f[1] }; });
+        ex.more = ex.page < +ex.books[ex.bshelf][2];
+        ex.note = ""; drawEx();
+      })
+      .catch(function (e) { if (mine !== ex.req) return; ex.note = "can't load the books (" + e.message + ")"; drawEx(); });
+  }
+
+  // ---- talking to the tv ----
+  function remote(what, id, title) {
+    var body = [ex.code, what, id || "", String(title || "").replace(/[|\r\n]/g, " ").slice(0, 60)].join("|");
+    return fetch(reportUrl().replace(/\/report(\?|$)/, "/remote$1"), { method: "POST", body: body, cache: "no-store", headers: { "Content-Type": "text/plain" } })
+      .then(function (r) { return r.text(); });
+  }
+  function act(what, id, title) {
+    remote(what, id, title).then(function (answer) {
+      if (answer === "ok") {
+        if (what === "movie" || what === "book") exClose(); else { ex.note = ""; drawEx(); }
+      } else if (answer === "no") {
+        ex.pending = [what, id, title]; ex.code = ""; ex.view = "code";
+        ex.note = ex.typed ? "that code didn't work" : "";
+        ex.typed = ""; drawEx();
+      } else { ex.note = "the tv couldn't do that"; drawEx(); }
+    }).catch(function () { ex.note = "couldn't reach the tv"; drawEx(); });
+  }
+
+  // ---- drawing ----
+  function drawCode() {
+    xline("tv code", 40);
+    xline("touch the tv > library > screen code. it comes to you in chat.", 76);
+    xline((ex.typed + "····").slice(0, 4).split("").join("  "), 128).style.fontSize = "40px";
+    ["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "cancel"].forEach(function (k, i) {
+      xbtn(k, 362 + (i % 3) * 104, 200 + Math.floor(i / 3) * 70, 94, 60, function () {
+        if (k === "cancel") { ex.view = "browse"; ex.note = ""; ex.typed = ""; }
+        else if (k === "⌫") ex.typed = ex.typed.slice(0, -1);
+        else if (ex.typed.length < 4) ex.typed += k;
+        if (ex.typed.length === 4 && ex.view === "code") {
+          ex.code = ex.typed; ex.view = "browse"; drawEx();
+          act.apply(null, ex.pending); return;
+        }
+        drawEx();
+      });
+    });
+    xline(ex.note, 490);
+  }
+
+  function drawKeys() {
+    xline("find a movie", 40);
+    xline(ex.words || "type with the buttons", 90).style.fontSize = "34px";
+    "abcdefghijklmnopqrstuvwxyz0123456789".split("").forEach(function (k, i) {
+      xbtn(k, 62 + (i % 9) * 101, 160 + Math.floor(i / 9) * 66, 92, 56, function () { if (ex.words.length < 30) ex.words += k; drawEx(); });
+    });
+    xbtn("space", 62, 436, 213, 56, function () { if (ex.words && ex.words.slice(-1) !== " ") ex.words += " "; drawEx(); });
+    xbtn("⌫", 285, 436, 213, 56, function () { ex.words = ex.words.slice(0, -1); drawEx(); });
+    xbtn("cancel", 508, 436, 213, 56, function () { ex.view = "browse"; drawEx(); });
+    xbtn("search", 731, 436, 231, 56, function () {
+      var w = ex.words.split(" ").filter(Boolean);
+      if (!w.length) return;
+      ex.query = EX_ALL + " AND title:(" + w.join(" AND ") + ")"; ex.shelf = -1; ex.page = 1; ex.view = "browse"; loadMovies();
+    }, ex.words.trim() ? "on" : "off");
+  }
+
+  function drawEx() {
+    if (!ex.view) return;
+    exSheet.textContent = "";
+    if (ex.view === "code") return drawCode();
+    if (ex.view === "keys") return drawKeys();
+    var movies = ex.tab === "movies";
+    xbtn("movies", 16, 14, 150, 44, function () { ex.tab = "movies"; ex.page = 1; loadMovies(); }, movies ? "on" : "");
+    xbtn("books", 174, 14, 150, 44, function () { ex.tab = "books"; ex.page = 1; loadBooks(); }, movies ? "" : "on");
+    xbtn("⌕ search", 700, 14, 150, 44, function () { ex.view = "keys"; drawEx(); }, movies ? "" : "off");
+    xbtn("close ×", 858, 14, 150, 44, exClose);
+    if (movies) EX_SHELVES.forEach(function (s, i) {
+      xbtn(s[0], 16 + i * 166, 68, 158, 38, function () { ex.shelf = i; ex.query = s[1]; ex.page = 1; loadMovies(); }, ex.shelf === i ? "on" : "");
+    });
+    else (ex.books || []).slice(0, 9).forEach(function (s, i) {
+      xbtn(s[1], 16 + i * 111, 68, 105, 38, function () { ex.bshelf = i; ex.page = 1; loadBooks(); }, ex.bshelf === i ? "on" : "").style.cssText += ";font-size:13px;line-height:16px;white-space:normal;padding:1px 3px";
+    });
+    ex.items.forEach(function (it, i) {
+      if (movies) {
+        var t = el("div", { "class": "xt" }, exSheet);
+        t.style.cssText = "left:" + (16 + (i % 4) * 250) + "px;top:" + (118 + Math.floor(i / 4) * 188) + "px;width:242px;height:178px";
+        el("img", { src: "https://archive.org/services/img/" + encodeURIComponent(it.id), alt: "" }, t);
+        el("div", { text: it.title }, t);
+        t.addEventListener("click", function () { act("movie", it.id, it.title); });
+      } else xbtn(it.title, 62, 118 + i * 47, 900, 41, function () { act("book", it.id, it.title); });
+    });
+    xline(ex.note, 270);
+    var video = S && S.mode === "sync", book = S && S.mode === "book";
+    xbtn("« prev", 16, 518, 140, 44, function () { ex.page--; movies ? loadMovies() : loadBooks(); }, ex.page > 1 ? "" : "off");
+    xbtn("next »", 164, 518, 140, 44, function () { ex.page++; movies ? loadMovies() : loadBooks(); }, ex.more ? "" : "off");
+    xbtn("play / pause", 362, 518, 190, 44, function () { act("toggle"); }, video ? "" : "off");
+    xbtn("◀ book page", 668, 518, 166, 44, function () { act("page", "-1"); }, book ? "" : "off");
+    xbtn("book page ▶", 842, 518, 166, 44, function () { act("page", "1"); }, book ? "" : "off");
+  }
+
   // ---------- apply state ----------
   var lastSeekAt = 0;
   function apply() {
@@ -1525,6 +1720,7 @@
     }
     var reading = S.mode === "book" && !!S.src;
     showBook(reading);
+    if (ex.stateV !== S.v) { ex.stateV = S.v; peek(); if (ex.view === "browse") drawEx(); }
     idle.style.display = src && !radio ? "none" : "block";
     tickIdle();
     badge.style.display = src && !radio && !S.playing ? "block" : "none";
@@ -1584,5 +1780,6 @@
   window.PUPPYTV = { state: function () { return S; }, target: targetSec, player: function () { return player; }, kindOf: kindOf, ytId: ytId, vimeoId: vimeoId,
     theme: function () { return curTheme; }, scene: function () { return lastScene || sceneFor(viewNow()); }, now: viewNow, redraw: function () { tickIdle(true); } };
 
+  peek();
   poll();
 })();
