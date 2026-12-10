@@ -1,0 +1,9 @@
+yule|Winter & Yule|1
+witchy|Witchy & folk|1
+fairy|Fairy tales|1
+myths|Myths & legends|1
+sky|Astrology & sky|1
+nature|Nature & garden|1
+cozy|Cozy classics|1
+poetry|Poetry|1
+ghost|Ghost stories|1
