@@ -1218,6 +1218,8 @@
         if (r < 0) r = IA_FORMATS.length;
         if (r < rank) { rank = r; best = f; }
       });
+    if (!best) best = (files || []).filter(function (f) { return /\.mp3$/i.test(f.name || "") && f["private"] !== "true"; })
+      .sort(function (a, b) { return String(a.name).localeCompare(String(b.name), undefined, { numeric: true }); })[0] || null;
     return best;
   }
   function IaAdapter(src) {
@@ -1229,7 +1231,7 @@
       .then(function (r) { if (!r.ok) throw new Error("archive.org said " + r.status); return r.json(); })
       .then(function (m) {
         var f = iaPick(m.files);
-        if (!f) throw new Error("this archive item has no video that plays here");
+        if (!f) throw new Error("this archive item has nothing that plays here");
         if (dead) return;
         inner = new FileAdapter("https://archive.org/download/" + encodeURIComponent(id) + "/" + f.name.split("/").map(encodeURIComponent).join("/"), false);
         return inner.ready;
@@ -1501,13 +1503,13 @@
   // ---------- explorer: browse archive.org and the books right on the screen ----------
   // Browsing is private to your own screen. Only picking something changes the tv,
   // and that needs the code the tv sends you (unless the remote is open to anyone).
-  var EX_SHELVES = [
-    ["films", "collection:feature_films"], ["silent", "collection:silent_films"], ["cartoons", "collection:classic_cartoons"],
-    ["classic tv", "collection:classic_tv"], ["old shorts", "collection:prelinger"],
-    ["한국", "collection:(feature_films OR silent_films OR classic_tv) AND (language:Korean OR language:kor)"]
-  ];
-  var EX_ALL = "collection:(feature_films OR silent_films OR classic_cartoons OR classic_tv OR prelinger)";
-  var ex = { tab: "movies", query: EX_SHELVES[0][1], shelf: 0, page: 1, items: [], more: false, req: 0,
+  // the same picked collections and block lists as TV Pad
+  var HUB = {"shelves":["Seasonal & folk","Old cartoons","Classic films","Nostalgia TV","Nature","Documentaries & learning","Crafts & how-to","Exercise & movement","Kids & storybook","Music & radio"],"cols":[[0,"UCLA Ethnomusicology Archive","(collection:uclaethnomusicologyarchive OR identifier:uclaethnomusicologyarchive)"],[0,"University of Washington Ethnomusicology Archives","(collection:uw-ethnomusicology-archives OR identifier:uw-ethnomusicology-archives)"],[1,"Christmas cartoon picks","identifier:(ClassicChristmasCartoons OR a_christmas_tree_1959_russian_animation)"],[1,"Film Chest Vintage Cartoons","(collection:classic_cartoons OR identifier:classic_cartoons)"],[1,"The Segundo de Chom\u00f3n Collection","(collection:segundodechomon OR identifier:segundodechomon)"],[1,"Vintage Cartoons","(collection:vintage_cartoons OR identifier:vintage_cartoons)"],[2,"Cliffhanger Serials","(collection:cliffhangers OR identifier:cliffhangers)"],[2,"Colorized and Upscaled Movies","(collection:colorized-movies OR identifier:colorized-movies)"],[2,"Drive-In Movie Ads","(collection:DriveInMovieAds OR identifier:DriveInMovieAds)"],[2,"Film Noir","(collection:Film_Noir OR identifier:Film_Noir)"],[2,"Hal Roach Two-Reel Talkies (1929-1936)","(collection:halroachtworeeltalkies OR identifier:halroachtworeeltalkies)"],[2,"National Film Preservation Foundation","(collection:nationalfilmpreservationfoundation OR identifier:nationalfilmpreservationfoundation)"],[2,"Nuray Pictures Classic Film Clips","(collection:nuraypictures OR identifier:nuraypictures)"],[2,"Picfixer Feature Film Collection","(collection:feature_films_picfixer OR identifier:feature_films_picfixer)"],[2,"Science Fiction Films","(collection:film_scifi OR identifier:film_scifi)"],[2,"Silent Films","(collection:silent_films OR identifier:silent_films)"],[2,"Silent Hall of Fame","(collection:silenthalloffame OR identifier:silenthalloffame)"],[2,"The Georges M\u00e9li\u00e8s Collection","(collection:georgesmelies OR identifier:georgesmelies)"],[2,"The Video Cellar Collection","(collection:TheVideoCellarCollection OR identifier:TheVideoCellarCollection)"],[3,"1940s Classic TV","(collection:classic_tv_1940s OR identifier:classic_tv_1940s)"],[3,"1950s Classic TV","(collection:classic_tv_1950s OR identifier:classic_tv_1950s)"],[3,"1960s Classic TV","(collection:classic_tv_1960s OR identifier:classic_tv_1960s)"],[3,"1970s Classic TV","(collection:classic_tv_1970s OR identifier:classic_tv_1970s)"],[3,"1980s Classic TV","(collection:classic_tv_1980s OR identifier:classic_tv_1980s)"],[3,"Bad Influence!","(collection:bad-influence OR identifier:bad-influence)"],[3,"Betamax recordings","(collection:betamax OR identifier:betamax)"],[3,"Bits and Bytes (TVOntario)","(collection:bitsandbytes OR identifier:bitsandbytes)"],[3,"Call For Help Canada (TechTV Canada, 2004-2007)","(collection:call_for_help_canada OR identifier:call_for_help_canada)"],[3,"Center for Home Movies collection","(collection:centerforhomemovies OR identifier:centerforhomemovies)"],[3,"Classic TV Commercials (Emperor collection)","(collection:classic_tv_commercials_emperor OR identifier:classic_tv_commercials_emperor)"],[3,"Classic TV Commercials by Vinnie Rattolle","(collection:vinnierattolle OR identifier:vinnierattolle)"],[3,"Commercials From The Vault (VHS commercial breaks)","(collection:vhscommercials OR identifier:vhscommercials)"],[3,"Computer Commercials","(collection:computercommercials OR identifier:computercommercials)"],[3,"Digitized from VHS","(collection:digitizedfromvhs OR identifier:digitizedfromvhs)"],[3,"Ephemeral VHS","(collection:ephemeralvhs OR identifier:ephemeralvhs)"],[3,"Filmstrips and Filmstrip Audio (Uncommon Ephemera)","(collection:filmstrip_archive OR identifier:filmstrip_archive)"],[3,"Historic Australian TV Uploads","(collection:Historic-Australian-TV-Uploads OR identifier:Historic-Australian-TV-Uploads)"],[3,"Jeopardy!","(collection:gameshow_jeopardy OR identifier:gameshow_jeopardy)"],[3,"Louis' BBC VHS Channel","(collection:louisbbcvhs OR identifier:louisbbcvhs)"],[3,"Making the Most of the Micro (BBC)","(collection:makingthemostofthemicro OR identifier:makingthemostofthemicro)"],[3,"Memories to Light: Asian American Home Movies","(collection:memoriestolight OR identifier:memoriestolight)"],[3,"Micro Live (BBC)","(collection:microlive OR identifier:microlive)"],[3,"Net Cafe","(collection:netcafe OR identifier:netcafe)"],[3,"NostalgiaVHS91","(collection:nostalgia-vhs-91 OR identifier:nostalgia-vhs-91)"],[3,"One Step Beyond: The Complete Series","(collection:onestepbeyondcomplete OR identifier:onestepbeyondcomplete)"],[3,"Password","(collection:password-gameshow OR identifier:password-gameshow)"],[3,"Saturday Night Live","(collection:saturdaynightlive OR identifier:saturdaynightlive)"],[3,"Supermarket Sweep","(collection:supermarket-sweep-shows OR identifier:supermarket-sweep-shows)"],[3,"The Computer Chronicles","(collection:computerchronicles OR identifier:computerchronicles)"],[3,"The Computer Programme (BBC)","(collection:computer-programme OR identifier:computer-programme)"],[3,"The Price Is Right","(collection:gameshow_tpir OR identifier:gameshow_tpir)"],[3,"The Screen Savers (TechTV)","(collection:thescreensavers OR identifier:thescreensavers)"],[3,"The Secret Life of Machines","(collection:Secret_Life_Of_Machines OR identifier:Secret_Life_Of_Machines)"],[3,"VHS and DVD Collection 2.0","(collection:vhsanddvdcollector OR identifier:vhsanddvdcollector)"],[3,"VHS Kids (VHS Vault)","(collection:vhskids OR identifier:vhskids)"],[3,"Video Home System VHS Tape Collection","(collection:video-home-system OR identifier:video-home-system)"],[3,"Video Power","(collection:video_power OR identifier:video_power)"],[3,"Vintage Computer Federation","(collection:vintagecomputerfederation OR identifier:vintagecomputerfederation)"],[4,"Alone in America Walks (NYC slow-TV walks)","(collection:alone-in-america-walks OR identifier:alone-in-america-walks)"],[4,"California Academy of Sciences films (Science in Action)","(collection:calacademyvideo OR identifier:calacademyvideo)"],[4,"Community TV birding shows","collection:community_media AND title:birding"],[4,"FedFlix (US government films)","(collection:FedFlix OR identifier:FedFlix)"],[4,"Forest Preserve District of Kane County nature videos","(collection:fpdkcil OR identifier:fpdkcil)"],[4,"Living New Deal film collection","(collection:living_new_deal_project OR identifier:living_new_deal_project)"],[4,"Lost Telecourse Collection (nature & science TV series)","(collection:lost-telecourses OR identifier:lost-telecourses)"],[4,"NASA Scientific Visualization Studio","(collection:scientificvisualizationstudiocollection OR identifier:scientificvisualizationstudiocollection)"],[5,"A/V Geeks educational film archive","(collection:avgeeks OR identifier:avgeeks)"],[5,"Academic Film Archive of North America","(collection:academic_films OR identifier:academic_films)"],[5,"Appalshop Archive","(collection:appalshoparchive OR identifier:appalshoparchive)"],[5,"British government public films (UK National Archives)","(collection:british_gov_public_films OR identifier:british_gov_public_films)"],[5,"Chicago Film Archives","(collection:chicagofilmarchives OR identifier:chicagofilmarchives)"],[5,"Early New York films (Library of Congress paper prints)","(collection:early-new-york-films OR identifier:early-new-york-films)"],[5,"Global Lives Project","(collection:globallives OR identifier:globallives)"],[5,"Hubble Space Telescope collection","(collection:hubblespacetelescopecollection OR identifier:hubblespacetelescopecollection)"],[5,"Khan Academy (archived videos)","(collection:khanacademy OR identifier:khanacademy)"],[5,"Lost Landscapes (Prelinger city films)","(collection:lost-landscapes OR identifier:lost-landscapes)"],[5,"MediaArts at Capital Children's Museum","(collection:capital-childrens-museum OR identifier:capital-childrens-museum)"],[5,"Middlebury College lectures","(collection:middleburydigitallectures OR identifier:middleburydigitallectures)"],[5,"MIT OpenCourseWare (video lectures)","(collection:mit_ocw OR identifier:mit_ocw)"],[5,"NASA (all NASA video on archive.org)","(collection:nasa OR identifier:nasa)"],[5,"NASA eClips (kids & classroom science)","(collection:nasaeclips OR identifier:nasaeclips)"],[5,"NASA Goddard Space Flight Center videos","(collection:goddardspaceflightcentervideocollection OR identifier:goddardspaceflightcentervideocollection)"],[5,"NASA HD Video Gallery","(collection:nasahdvideogallery OR identifier:nasahdvideogallery)"],[5,"NASA Headquarters YouTube archive","(collection:nasa-hq-youtube-archive OR identifier:nasa-hq-youtube-archive)"],[5,"NASA Johnson Space Center video collection","(collection:johnsonspacecentervideocollection OR identifier:johnsonspacecentervideocollection)"],[5,"NASA JPL HD Video Collection","(collection:jplhdvideocollection OR identifier:jplhdvideocollection)"],[5,"NASA Kennedy Space Center media services video","(collection:kennedyspacecentermediaservicesvideo OR identifier:kennedyspacecentermediaservicesvideo)"],[5,"Penn Museum films (UPMAA)","(collection:UPMAA_films OR identifier:UPMAA_films)"],[6,"A Walk in the Garden with Liz Davey (Norfolk MA community TV)","collection:nctvma AND title:(garden AND davey)"],[6,"Biodiversity Heritage Library Seed & Nursery Catalogs","(collection:seedcatalogs OR identifier:seedcatalogs)"],[6,"Cardmaking 101 (Bath, Maine community TV)","collection:batvinc AND title:cardmaking"],[6,"Community TV acrylic and watercolor lessons (other series)","collection:community_media AND title:(acrylic OR watercolor OR (paint AND along)) AND NOT title:(exhibit OR exhibition)"],[6,"Community TV gardening shows (other series)","collection:community_media AND title:(garden OR gardening OR gardener)"],[6,"Community TV library craft-alongs: weaving, felting, macrame,\u2026","collection:community_media AND title:(felting OR macrame OR woodcarving OR (craft AND kit) OR (take AND make) OR (weaving AND (loom OR lesson OR basics)))"],[6,"Community TV painting and drawing lessons (other series)","collection:community_media AND title:(watercolor OR painting OR drawing)"],[6,"Community TV quilting, sewing and fiber-arts series","collection:community_media AND title:(knitting OR crochet OR quilting OR sewing OR embroidery OR origami)"],[6,"Community TV vegan and vegetarian cooking","collection:community_media AND title:(vegan OR vegetarian OR plant-based)"],[6,"Crafts for Kids with Jann Johnson (Vermont community TV)","collection:pegtvvt AND title:(crafts AND kids)"],[6,"Drawing lessons on community TV (Drawing with Gerard and others)","collection:community_media AND title:(drawing AND (gerard OR ernie OR sarah OR vahan))"],[6,"Early Modern Embroidery and Lace Pattern Books","(collection:early-modern-embroidery-and-lace-pattern-books OR identifier:early-modern-embroidery-and-lace-pattern-books)"],[6,"Music Lessons with Tony Valley: guitar, ukulele, mandolin, bass\u2026","collection:mpactma AND title:(lesson AND valley)"],[6,"Painting with Picasso's Grapevine (ITV, Michigan)","collection:itvmi AND title:(picasso AND grapevine AND ep*)"],[6,"Quilting Inside and Out (Jefferson City MO community TV)","collection:jctvmo AND title:quilting"],[6,"Quilting with Maryann (NCC TV, Delaware)","collection:nccde AND title:maryann"],[6,"The Norfolk Knitting School with Anne Marie Battistone (Norfolk MA\u2026","collection:nctvma AND title:knitting"],[6,"Watercolor Demo with John Preston (FFM, Iowa)","collection:ffmcia AND title:(watercolor AND preston)"],[6,"Watercolor Studio 42 with Ben Macomber (Attleboro MA community TV)","collection:doubleacs AND title:(watercolor AND studio)"],[7,"Bare Fitness (WCAT Wakefield / ACFR MA)","collection:(wcatwma OR acfrma) AND title:(bare AND fitness AND workout)"],[7,"Chair Yoga for Seniors / Andrea's Fit Yoga (WHCA, Whitman MA)","collection:whcama AND title:yoga"],[7,"Community TV gentle senior and arthritis exercise (other series)","collection:community_media AND title:(silversneakers OR (arthritis AND (exercise OR workout OR stretches OR yoga)) OR (senior AND moments))"],[7,"Community TV guided meditation and mindfulness","collection:community_media AND title:((guided AND meditation) OR (community AND mindfulness) OR (meditation AND (session OR body OR scan)))"],[7,"Community TV line dancing lessons (other series)","collection:community_media AND title:(line AND dance)"],[7,"Community TV tai chi and qigong: extra series","collection:(pctvnjv OR batvinc OR acfrma OR gstnnc) AND title:(qigong OR (qi AND gong) OR (chi AND gong) OR (tai AND chi))"],[7,"Community TV tai chi, qigong, chair exercise, Zumba Gold and Pilates\u2026","collection:community_media AND title:(qigong OR zumba OR pilates OR (tai AND chi) OR (chair AND exercise))"],[7,"Exercise with Mary (Simsbury CT community TV)","collection:sctvct AND title:(exercise AND mary)"],[7,"Exercising with Paul Eugene (Pittsburgh-area PCTV21)","collection:pctv21 AND title:(eugene OR (senior AND fitness))"],[7,"Fit For Life with Karen (community TV)","collection:smcma AND title:(fit AND karen)"],[7,"Flex, Stretch & Repeat and Feel The Burn Kickboxing (Frederick MD\u2026","collection:mctvafmd AND title:(flex OR kickboxing)"],[7,"Fulton Fitness (Fulton County GA government TV)","collection:fcoga AND title:(fulton AND fitness)"],[7,"Line Dancing with Lynn Hardman (community TV)","collection:caysoh AND title:dancing"],[7,"Qigong Practice with Eileen Ruby (Greenfield Community TV)","collection:grfldma AND title:qigong"],[7,"Stockton Folk Dance Camp LP Collection","(collection:vinyl_stockton-folk-dance-camp-records OR identifier:vinyl_stockton-folk-dance-camp-records)"],[7,"Tai Chi with Winston (community TV)","collection:nccde AND title:(tai AND chi)"],[7,"Yoga for Health and Joy / Yoga With Hana (Midpen Media Center, Palo\u2026","collection:midpenmediacenter AND title:yoga"],[7,"Yoga with Barbara (TTV, Colorado)","collection:ttvco AND title:yoga"],[8,"Bedtime Stories (Anderson IN city TV)","collection:cig_0444 AND title:(bedtime AND stories)"],[8,"Children's Television","(collection:childrenstelevision OR identifier:childrenstelevision)"],[8,"Christmas advent radio serials for kids","identifier:(cinnamon-bear-1937-11-30-4-the-inkaboos OR CinnamonBear OR ChristmasontheMoon OR OTRR_Certified_Jonathan_Thomas_And_His_Christmas_On_The_Moon)"],[9,"Bing Satellites Mostly Ambient Radio Show","(collection:mostlyambient OR identifier:mostlyambient)"],[9,"Bob White's Aircheck Collection","(collection:bobwhite-aircheck-collection OR identifier:bobwhite-aircheck-collection)"],[9,"Chill Out Zone","(collection:chilloutzonefm OR identifier:chilloutzonefm)"],[9,"Dusted Wax Kingdom","(collection:dustedwaxkingdom OR identifier:dustedwaxkingdom)"],[9,"Radio Performances of Books","(collection:radiobooks OR identifier:radiobooks)"],[9,"The Old Time Radio Showcase","(collection:theoldtimeradio OR identifier:theoldtimeradio)"]],"bid":["0269Veterans","040-la-chatelaine-de-lordre-noir-michel-brice","111-adc-9797","111-adc-9875","111-m-383-r11","111-of-3-r6_5Mbps","1941publicdomainanimation","1942publicdomainanimation","1943publicdomainanimation","1944publicdomainanimation","1945publicdomainanimation","1955CommercialForAuntJemimaPancakeMix","1967LarkCigarettes","1977PlaytexSeamlessSupportCanBeBeautifulBra","1998-victorias-secret-commercial","2008-promo-for-the-girls-of-the-playboy-mansion","2008-promo-for-the-girls-of-the-playboy-mansion-2","2008-promo-for-the-girls-of-the-playboy-mansion-3","2025-06-20-15-38-32-2","33-127","33-506-r1","4050AboutViolence","428-npc-10008","428-npc-10009","428-npc-10012","428-npc-10014","428-npc-10042","428-npc-10043","428-npc-18100","428-npc-8942","47_20230622","51-L_challenger_investigation","911-remembered-by-space-station-crew-members-Ffxj35bxwnw","9298BrumleyGapTurkeyShootInterviews_Avg15MbpsVBR","9315SnakeHandling_Avg15MbpsVBR","A-Street-Arab","ALectureOnCamouflage1944","AccidentalPoisoning1980","ActionAndViolence1980","AmbushToolOfTerror1976","AmosnAndyMissingPersonsBeureauFebruary41944","BUGSBUNNYALLTHISANDRABBITSTEWCgNjXeU5OTk","BannedCartoonsTransLuxFelixTheCatKingOfTheMoonVeryGood","BillSpragueCollection-ALICECANSTHECANNIBALS-1925WaltDisneyPublicDomain","BillSpragueCollectionFelixTheCatUncleTomsCrabbin","Bill_Dance_Outdoor_Fish_N_Bloopers_2002_VHSRip","BipHuntsButterflies","BlondeSavage","Bosko5254SoundCartoon1932HughHarmanRudolfIsing","Bosko5491SoundCartoon1932HughHarmanRudolfIsing","Bosko5491SoundCartoon1932HughHarmanRudolfIsingC","Bosko5514SoundCartoon1932HughHarmanRudolfIsing","Bosko5530SoundCartoon1932HughHarmanRudolfIsing","Bosko5611SoundCartoon1933HughHarmanRudolfIsing","Bosko5661SoundCartoon1933HughHarmanRudolfIsing","Bosko5661SoundCartoon1933HughHarmanRudolfIsing_201802","Bosko5888SoundCartoon1933HughHarmanRudolfIsing","Bosko5955SoundCartoon1933HughHarmanRudolfIsing","BoskoColorSoundCartoon11934HughHarmanRudolfIsing","BoskoColorSoundCartoon21934HughHarmanRudolfIsing","BoskoShipwrecked1931","BoskoTheLumberjack1932HughHarmanRudolfIsing_201803","BoskoTheTalkinkKid","BowangaBowangaA.k.a.WildWomen","BrokenBlossoms_201312","Business_Spotlight_Picasso_s_Grapevine","CC_1914_03_16_HisFavoritePasttime","CLE-B05_589589-590491","CarCrashTestFootage","Challenger-Center-Videos_Christas-Lost-Lessons","ClassicAuntJemimaCommercial1967","CookingFrozenBeef","CountdownIndians","DanseDesOuled-naid","DayOfTheKillerTornadoes","DecisionToDropTheBomb","DieSisterDie","DoubleFeatureHell11redScareFollies","DoubleFeatureHell2theGrindhouseExperience","DoubleFeatureHell4jungleJills","DoubleFeatureHell5whatMakesScientistsMad","DoubleFeatureHell6grindhouse2","DoubleFeatureHell7teenTerrors","DoubleFeatureHell8grindhouse3","DoubleFeatureHell9teenTerrors2","DraculaVs.FrankensteinakaAssignmentTerrorPaulNaschy","FalloutWhenAndHowToProtectYourself","FelixJapanicky1928","Frankenstein1974-BorisLugosi","FromPotToPsychedelics","Gypsamania","HSF-mov-107memorial","Haxan_tinted_and_subtitled","HeartsOfTheWorld","Horrors_of_Spider_Island","HospitalsForDisaster","HowToTalkToTeenagersAboutVD","HumanCrop1936","IDidntThink","IDrinkYourBlood-IEatYourSkinDoubleFeatureTrailer","ILoveLucyPhilipMorrisCommercials","InvasionOfTheBeeGirls","InvasionOfTheBeeGirlsWidescreenQualityUpgrade","IslandOfLostWomen","JHN-003_196234-197228","JHN-003_220424-221381","JSC-1592A_Apollo_1_FACTS.wmv","JSC-1592B_Apollo_1_FACTS.wmv","KimbarOfTheJungle1949","KnowYourEnemyJapan","Korea1975","LcrinDuRaja","LeSorcierArabe","LesOmbresChinoises","LetsGetTough","LeviAndCohenTheIrishComedians","LianeJungleGoddessVideoAudioUpgrade","LittleBlackSambo1935UbIwerks-ComicolorCartoon","MenWhoRateA101980Partial","MesaOfLostWomen","Mr.MotosLastWarningcompleteUpgraded","MrMotosLastWarning","Nabonga19441080p","NasaHonorsFallenColleaguesDuringDayOfRemembrance","New-York-City-Ghetto-Fish-Market","Night.Of.The.Living.Dead_1080p","NightOfTheLivingDead1968-Restored","Night_Of_The_Living_Dead_raw_HD_WS","NightmareCastle","Nirvana_Fecal_Matter_Demo_1985_MW_Remaster_","Nude.on.the.Moon.1961.AVI1Gb","OTRR_Black_Museum_Singles","OTRR_Dark_Fantasy_Singles","OnImpact","PCTV21471367-PaulEugeneTalks_BeMotivated","PCTV21477656-PoliticalJungle_EugeneDepasquale_2-13-18","Pddimovie001","PlaneCrash","PlayboyWestFirstSwimInTheNewDirsmithPool","PredatorsOfTheWIld","PrehistoricWomen_514","PreviewAiryFairyLillianTriesOnHerNewCorsets","PreviewTheIndianBrothers","PrivateSnafuCartoons","PsychedelicBicLighters","ROBOCOPCC","RoboCopTheCompleteSeries","SatansHarvest","SexOnlin98","ShadowOfChinatown","ShockTroopsOfDisaster1939","ShockerInternetDriveIn-Week13dementedDoubleFeature","SilentNightBloodyNight1972","Silent_ThePlayHouse_1921","SquawMan","Suspiria_Sci-Fi_Channel_WOC_1995-09-02","TheAdventuresOfDrFuManchuS1e1","TheBirthOfANationP1","TheBirthofaNation1080p","TheBrainEaters","TheBrainThatWouldntDieTheatricalVersion82Min.","TheDarknessWithin_201508","TheDayAfter","TheEmperorJonesVideoAudioUpgrade","TheMightyThorAgainstTheQueenOfTheAmazonsthorAndTheAmazonWomen-","TheNightOfTheLivingDead19681080p","ThePlayHouse1921","TheRedMansView","TheRomanOrgy","TheSecretLifeOfAdolfHitler","TheWildWomenOfWongoVideoQualityUpgrade","TheYaquiCurForYT","The_Simpsons_KTEN_NBC_WOC_Incomplete_1995-01-22","The_Woman_Hunter.avi","ThunderingThompson","TrapezeStripper","USA_Saturday_Nightmares_An_American_Werewolf_In_London_1988-10","VDTakingChances","VictoryThroughAirPower","VirginSacrifice","VoyageToThePlanetOfPrehistoricWomen_20130813","VoyagetothePlanetofPrehistoricWomen","Voyerism00","WarFilm","WarnerBros.BoskoBoxCarBlues1930TGiwLX84z2Y","WashingClothes","Week100","WithTheseWeapons","Yoga_for_Health_and_Joy_-_Handstands_and_Shoulderstands_March_27_2017","YouthSuicideFantasyPt2","YulieBrynnerVsRoseRoman","adult-swim-2004","aint-nature-grand-1931-bosko-looney-tunes","all-my-babies-1952","anarchy-u-s-a-1966","angel-cop-episode-6-1080p-eng-sub-best-quality","apdvd","arrivederci-amore-ciao","atomic_brain_1964","battling-bosko-1931","bb_bamboo_isle","bb_ill_be_glad_when_youre_dead","berlin_airlift_TNA","bone-chillers-complete-series","boy-with-a-knife-1955","brain_that_wouldnt_die","breast-self-examination-1950","caillou-gets-grounded-s01e16-caillou-tries-to-watch-the-macys-fireworks","canadian-sport-fishing-2004.04.26-with-commercials","chang-a-drama-of-the-wilderness-1927_202509","charlie-chans-murder-cruise-colorized-movie-576p-sd","charming-display-at-perfect-back-contest-1928","clock-tower-3-sub-ita-su-fuori-orario-2007","cnas-nick-and-abc-family-tape-2005","coll-hp-0554-1997-xxxx-demo-diseno-virtual-de-mexico-vhs-0554-ffv-1","crossroads_crash","darkest-africa","darkman-trilogy-1990","death-a-personal-understanding","dragon-ball-z-133-148-toonami","drugs_are_like_that","drums-of-fu-manchu","dumplpa-Call_1-900_HOT_HOTT_Strictly_Confidential","dw_griffith_birth_of_a_nation","embryo-1976","embryo_RockHudson","fire-maidens-of-outer-space-1956_202512","flesh-gordon-1974","flesh-gordon_202309","full-vhs-wizards-1977-playhouse-video-1987-canadian-vhs","gambler","ghost_rider","glenn-frey-sexy-girl","gov.archives.arc.1936842","he-knows-your-alone-with-ads","home-movies-CASTELLANO-VHSRIP","howard-stern-last-18-minutes-of-episode-broadcast-in-1998-with-commercials-at-very-end","hunting-wild-geese-for-market-1914-hbr","ike-tina-turner-live-at-playboy-after-dark-1969","il-caso-venere-privata","img4448","innocent_party","itvmi-Community_Producer_Leanna_Haun_Painting_with_Picasso_s_Grapevine","joy_ride","jungle-girl","jungle-queen","keep_off_the_grass","ko-century-beast-warriors-ko-beast-anime-series-1992","kroffthorrorhotel","last-date-1950","lingerie-football-league-pacific-cup-national-commercial","lost-city-of-the-jungle","ltmmsnafu","mad.-max.-1979.1080p.-blu-ray.x-265-rarbg","mako.the.-jaws.of.-death.-1976.1080p.-blu-ray.-h-264.-aac-rarbg","mental-hospital-1953","murder-a-la-mod-1968-film-noir-dramady-crime-murcer-mystery","naked-commentary","natural_born_gambler","never-take-candy-from-a-stranger-1960-colorized-movie-576p-sd","nightmare_castle","o-poderoso-kong-1998-vhsrip","ok-the-flesh-and-the-fiends-1960-colorized-movie-576p-sd","operation_ivy","panther-girl-of-the-kongo","patriotic-cartoon-classics-25-all-american-cartoons-from-world-war-ii","pedestrian_crossing_TNA","peter-jackson-good-taste-made-bad-taste-sub-ita-1988","pink-komkommer-18","playboys-windy-city-comedy-blowout-1987","racist_cartoon","radioactive_fallout_and_shelter","raptors-daggers","return-of-chandu","sacred-weeds-salvia-divinorum","scanners-1981-1080p","secret-service-in-darkest-africa","seductionerotikon1929","sex-in-the-wild","sex-life","silent-aufregende-lektre-aka-stimulating-reading","silent-baden-verboten-aka-bathing-forbidden","silent-beim-fotografen-aka-at-the-photographers","silent-das-eitle-stubenmdchen-aka-the-vain-housemaid","silent-das-sandbad-aka-the-sand-bath","silent-der-angler-aka-the-fisherman","silent-der-hausarzt--the-family-doctor","silent-der-traum-der-bildhauers-aka-the-sculptors-dream","silent-diana-im-bade-aka-diana-bathing","silent-die-macht-der-hypnose-aka-the-power-of-hypnosis","silent-die-zaubereien-des-mandarins-aka-the-magic-of-the-mandarins","silent-eine-aufregende-jagd-aka-an-exciting-hunt","silent-eine-lustige-geschichte-am-fenster-aka-a-funny-story-at-the-window","silent-eine-modern-ehe-aka-a-modern-marriage","silent-hypocrites","silent-im-bade-aka-in-the-bath","silent-jugendspiele-aka-games-of-youth","silent-lebender-marmor-aka-living-marble","silent-lightning-sketches","silent-lorgie-romaine-aka-a-roman-orgy","silent-schleiertanz-aka-the-veil-dance","silent-sklavenmarkt-aka-the-slave-market","silent-sklavenraub-aka-the-abduction-of-the-slave-women","silent-vorbreitung-auf-das-rendez-vous--preparing-to-meet","silent-weibliche-assentierung-aka-female-conscripts","snort_history","spike-drink-gang_202206","spinach-fer-britain-breakdown","superman-fleischer-brothers-animated-series-1941-1943","superman_eleventh_hour","thank-you-mr.-moto-1937-colorized-movie-576p-sd","the-great-american-strip-off-1983-monique-gabrielle","the-house-that-jack-built_202201","the-sin-woman-trailer-1922","the_brain_that_wouldnt_die","the_brain_that_wouldnt_die_ipod","thesimpletons2","tigger-preview","trader-tom-of-the-china-seas","ttk_test_0707a","ttvco-Yoga_with_Barbara_-_Shoulder_stand_plow_Salamba_Sarvangasana_Halasana_Karnapidasana","ttvco-Yoga_with_Barbara_-_Sirsasana","tvi-cabel-90s-block","upenn-f16-0425_1933_Mexico","upenn-f16-2087_Mummy_1770_The_Unwrapping","upenn-f16-4058_Eskimo","vd_is_for_everybody","vhs-tape-tss-they-might-be-giants-09-09-2002-adult-swim","vhs_Commercials_Pay_Per_View_1996","vid-20220503-091628","vid-20220505-144657","vid-20220507-093630","vts-01-1_20230811_1814","wcatwma-Bare_Fitness_-_Changes_That_Happen_to_Women_s_Sexual_Health_as_They_Age","weakest-link-15th-september-2006","week113","women_in_the_night_ipod","youtube-l14WDZCnz-w"],"bt":["acfrma 'quantum healer","animeigofall1994demotape / animeigo-fall-1994-demo-tape","any item from station collection berkeleycommunitymedia titled 'dr susan block show","any title containing 'late night', 'pay per view' or 'adult swim","arabian tights","bare speak episodes","bargain day","battle of midway","bayareavideocoalition 'falun gong: pure heart, clear mind","board/committee meeting items","caltvca caltv comedy items","cigarette and diet-pill ads throughout","cleveoh line dancing psas","coltx laredo birding press conferences","community_media items titled with gym grand openings / business spots","conquest of pain: story of anesthesia","craft-beer / brewery items if the filter is widened to 'craft' alone","dances of the south pacific / dances of southern africa","danses alg\u00e9riennes / danse des ouled-na\u00efd","dead goose","decena family reels","denveropenmedia 'drawing conclusions with bob ragland","dewenter home movies: europe 1939","dumplpa item 'call 1-900 hot hott strictly confidential!","exclude station collection berkeleycommunitymedia entirely","exclude titles containing 'susan block","figure/life drawing items (add not title:(figure or nude or life) to drawing filters)","figure/life drawing items (starkweather art center, esmoa, joe pastor, the frank presents with grace cox, dctvdc 'learn four basics of figure drawing') - possible nudity, block in any drawing filter","hallucination training film: counterguerrilla training","health-talk episodes (living with parkinsons, healthy living show, nbc jointly speaking) are interviews, not classes","hptvca 'unboxing a sex robot","kmvt15 'cave man vs. vegan","koura collection 005388, 005393","koura collection 006105","le cake-walk infernal","le juif errant","learn from the experts: bobcats in illinois","leong collection 005404","les kiriki, acrobates japonais","little daddy","mytv26ca 'vegan donut gelato commercial","native-life-in-the-philippines / upenn-f16-0550_bontoc_igorot_a","new techniques in brain surgery","nostalgiawwiivideolibrary*","nwctc 'famous dave's offers vegan bbq","our gang shorts generally carry farina/buckwheat-era stereotyping; preview before kids watch","pazzetti: mexico 1920s","pctv21 'golden moments of meditation","plastic surgery","playboy-after-dark-*","pre-workout' episodes are interviews","rest in peace","roguetv 'meditation, the art of loving","scatvca brother sewing & vacuum promo spots","science and crime (1963) / criminology lab","some titles are misspelled 'excersice'/'excersise' with mary; widen filter to title:mary and collection:sctvct if wanted, but that also pulls non-exercise items","stokes...testbetamax and sam-betamax-test1/2","the battle for the beaches","the kid from borneo","title contains: +18 / 18+","title contains: adult swim","title contains: africa squeaks","title contains: alona on the sarong seas","title contains: amy on the lips","title contains: angel puss","title contains: audi","title contains: bamboo isle","title contains: banned","title contains: blood and honey / blood & honey","title contains: burlesque","title contains: censored 11","title contains: clean pastures","title contains: coal black","title contains: education for death","title contains: eleventh hour","title contains: fresh hare","title contains: fuehrer","title contains: gets grounded","title contains: hallelujah land","title contains: how to get gonorrhea","title contains: how you get vd","title contains: inki","title contains: jap","title contains: japanicky","title contains: japoteurs","title contains: jazzbo","title contains: jivin' bears","title contains: jungle drums","title contains: jungle jitters","title contains: la brigada de los sepultureros","title contains: making stars","title contains: nips the nips","title contains: pingo pongo","title contains: pit and the pendulum","title contains: plane dumb","title contains: pop-pie a la mode","title contains: rabbit stew","title contains: racist","title contains: rascal you","title contains: redskin blues","title contains: sambo","title contains: scrub me mama","title contains: secret agent","title contains: snafu","title contains: sunday go to meetin","title contains: superman 720p","title contains: the magic toyshop","title contains: tin pan alley cats","title contains: tokio jokio","title contains: uncle tom","title contains: understanding human reproduction","title contains: woc","title contains: you would if you loved me","unidentified surgery film","upenn-f16-0467/0468/0469_1948_african_safari_1-3 and upenn-f16-0742..0745 safari 1948","vts-01-1_20210705_2311, vts-05-1_20210821, vts-01-1_20210914, vts-05-1_20210623","washee ironee","wbcn-fm airchecks","whhisc 'stewed chicken & vegan options","whhisc girl talk items","worcpsma school lottery 'drawings"]};
+  var EX_ADULT = /\b(?:porn\w*|xxx|erotic\w*|nud(?:e|ity|ist)|sexy|sexual|stripper|striptease|burlesque|nsfw|fetish|hentai|playboy|penthouse|exploitation)\b/i;
+  var EX_DISTURBING = /budd?[\s._-]*dwyer|\bsuicid(?:e|al)\b|\bgore\b|\bbehead(?:ing|ed)\b|\b(?:death|execution|murder)\s+(?:footage|video|on camera)\b|\bgraphic\s+violence\b/i;
+  var EX_EXCLUDE = '(title:"Bud Dwyer" OR subject:"Bud Dwyer" OR description:"Bud Dwyer" OR title:"suicide footage" OR title:"death footage" OR subject:gore OR title:beheading OR title:"execution footage")';
+  var EX_BLOCKED = new Set(HUB.bid);
+  var ex = { tab: "movies", level: "shelves", shelf: -1, col: -1, search: "", found: [], page: 1, items: [], more: false, req: 0,
              books: null, bshelf: 0, words: "", code: "", typed: "", view: "", pending: null, note: "" };
 
   var exStyle = el("style", null, document.head || document.body);
@@ -1544,7 +1546,7 @@
   }
   function xline(text, y) { var l = el("div", { "class": "xl", text: text }, exSheet); l.style.top = y + "px"; return l; }
 
-  function exOpen() { ex.view = "browse"; ex.note = ""; fitEx(); exWrap.style.display = "block"; if (!ex.items.length && ex.tab === "movies") loadMovies(); else drawEx(); }
+  function exOpen() { ex.view = "browse"; ex.note = ""; fitEx(); exWrap.style.display = "block"; drawEx(); }
   function exClose() { ex.view = ""; exWrap.style.display = "none"; peek(); }
   exBtn.addEventListener("click", exOpen);
 
@@ -1571,22 +1573,79 @@
     });
   }
 
+  function allowed(it) {
+    var id = it && it.identifier;
+    if (typeof id !== "string" || !/^[a-z0-9][a-z0-9_.-]{0,99}$/i.test(id) || EX_BLOCKED.has(id)) return false;
+    var title = String([].concat(it.title || "")[0]).toLowerCase();
+    if (HUB.bt.some(function (t) { return title.indexOf(t) >= 0; })) return false;
+    var words = [].concat(id, it.title, it.subject, it.description).filter(Boolean).join(" ").slice(0, 8000);
+    return !EX_DISTURBING.test(words) && !EX_ADULT.test(words);
+  }
+
+  // one search per shelf, only ever inside the picked collections
+  function scopes() {
+    if (ex.col >= 0) return [[HUB.cols[ex.col]]];
+    return HUB.shelves.map(function (n, i) { return HUB.cols.filter(function (c) { return c[0] === i; }); })
+      .filter(function (g, i) { return g.length && (ex.shelf < 0 || ex.shelf === i); });
+  }
+  function searchUrl(group, rowsWanted, page) {
+    var q = ["(" + group.map(function (c) { return "(" + c[2] + ")"; }).join(" OR ") + ")",
+      "(mediatype:movies OR mediatype:audio)", "format:(h.264 OR MPEG4 OR MP3)", "-access-restricted-item:true"];
+    if (ex.search) {
+      var words = ex.search.split(" ").filter(Boolean).map(function (w) { return '"' + w + '"'; }).join(" AND ");
+      q.push("(" + ["title", "subject", "creator", "description"].map(function (f) { return f + ":(" + words + ")"; }).join(" OR ") + ")");
+    }
+    return "https://archive.org/advancedsearch.php?q=" + encodeURIComponent(q.join(" AND ") + " AND NOT " + EX_EXCLUDE)
+      + ["identifier", "title", "subject", "description", "downloads"].map(function (f) { return "&fl%5B%5D=" + f; }).join("")
+      + "&sort%5B%5D=downloads+desc&rows=" + rowsWanted + "&page=" + page + "&output=json";
+  }
+  function ask(url) {
+    return fetch(url).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .catch(function () { return jsonp(url); });
+  }
+  function exCard(x) { return { id: x.identifier, title: String([].concat(x.title || x.identifier)[0]) }; }
+
   function loadMovies() {
-    var mine = ++ex.req;
-    var url = "https://archive.org/advancedsearch.php?q=" + encodeURIComponent("(" + ex.query + ") AND mediatype:movies AND format:(h.264 OR MPEG4)")
-      + "&fl%5B%5D=identifier&fl%5B%5D=title&sort%5B%5D=downloads+desc&rows=8&page=" + ex.page + "&output=json";
+    var mine = ++ex.req, groups = scopes(), many = groups.length > 1;
+    ex.level = "results";
     ex.items = []; ex.note = "looking on archive.org..."; drawEx();
-    fetch(url).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-      .catch(function () { return jsonp(url); })
-      .then(function (d) {
-        if (mine !== ex.req) return;
-        var res = d.response || {};
-        ex.items = (res.docs || []).slice(0, 8).map(function (x) { return { id: String(x.identifier), title: String(x.title || x.identifier) }; });
-        ex.more = ex.page * 8 < (res.numFound || 0);
-        ex.note = ex.items.length ? "" : "nothing here (｡•́︿•̀｡)";
-        drawEx();
-      })
-      .catch(function (e) { if (mine !== ex.req) return; ex.note = "archive.org didn't answer (" + e.message + "). tap the shelf to retry."; drawEx(); });
+    if (many && ex.page > 1 && ex.found.length) return showFound();   // pages of an everywhere-search are already here
+    Promise.all(groups.map(function (g) {
+      return ask(searchUrl(g, many ? 8 : 12, many ? 1 : ex.page)).catch(function (e) { return { error: e }; });
+    })).then(function (answers) {
+      if (mine !== ex.req) return;
+      var good = answers.filter(function (d) { return d.response; });
+      if (!good.length) throw (answers[0] && answers[0].error) || new Error("no answer");
+      var docs = [], seen = {}, total = 0;
+      good.forEach(function (d) { total = d.response.numFound || 0; docs = docs.concat(d.response.docs || []); });
+      docs = docs.filter(function (x) { if (!allowed(x) || seen[x.identifier]) return false; seen[x.identifier] = 1; return true; });
+      if (many) {
+        ex.found = docs.sort(function (a, b) { return (b.downloads || 0) - (a.downloads || 0); }).map(exCard);
+        return showFound();
+      }
+      ex.found = [];
+      ex.items = docs.slice(0, 8).map(exCard);   // 12 asked for, so blocked ones leave no holes
+      ex.more = ex.page * 12 < total;
+      ex.note = ex.items.length ? "" : "nothing here (｡•́︿•̀｡)";
+      drawEx();
+    }).catch(function (e) { if (mine !== ex.req) return; ex.note = "archive.org didn't answer (" + e.message + "). go back and try again."; drawEx(); });
+  }
+  function showFound() {
+    ex.items = ex.found.slice((ex.page - 1) * 8, ex.page * 8);
+    ex.more = ex.page * 8 < ex.found.length;
+    ex.note = ex.items.length ? "" : "nothing found";
+    drawEx();
+  }
+
+  function scopeName() {
+    if (ex.col >= 0) return HUB.cols[ex.col][1];
+    return ex.shelf >= 0 ? HUB.shelves[ex.shelf] : "all shelves";
+  }
+  function goBack() {
+    ++ex.req; ex.note = ""; ex.items = []; ex.page = 1; ex.found = [];
+    if (ex.level === "results") { ex.search = ""; ex.col = -1; ex.level = ex.shelf >= 0 ? "cols" : "shelves"; }
+    else { ex.shelf = -1; ex.level = "shelves"; }
+    drawEx();
   }
 
   function bookText(file) { return fetch(BOOKS + file).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); }); }
@@ -1619,7 +1678,10 @@
         ex.pending = [what, id, title]; ex.code = ""; ex.view = "code";
         ex.note = ex.typed ? "that code didn't work" : "";
         ex.typed = ""; drawEx();
-      } else { ex.note = "the tv couldn't do that"; drawEx(); }
+      } else {
+        ex.note = answer === "nope" ? "the tv has an old script: replace puppytv_core with the newest one" : "the tv couldn't do that (" + String(answer).slice(0, 40) + ")";
+        ex.view = "browse"; drawEx();
+      }
     }).catch(function () { ex.note = "couldn't reach the tv"; drawEx(); });
   }
 
@@ -1644,7 +1706,7 @@
   }
 
   function drawKeys() {
-    xline("find a movie", 40);
+    xline("search in " + scopeName(), 40);
     xline(ex.words || "type with the buttons", 90).style.fontSize = "34px";
     "abcdefghijklmnopqrstuvwxyz0123456789".split("").forEach(function (k, i) {
       xbtn(k, 62 + (i % 9) * 101, 160 + Math.floor(i / 9) * 66, 92, 56, function () { if (ex.words.length < 30) ex.words += k; drawEx(); });
@@ -1653,9 +1715,8 @@
     xbtn("⌫", 285, 436, 213, 56, function () { ex.words = ex.words.slice(0, -1); drawEx(); });
     xbtn("cancel", 508, 436, 213, 56, function () { ex.view = "browse"; drawEx(); });
     xbtn("search", 731, 436, 231, 56, function () {
-      var w = ex.words.split(" ").filter(Boolean);
-      if (!w.length) return;
-      ex.query = EX_ALL + " AND title:(" + w.join(" AND ") + ")"; ex.shelf = -1; ex.page = 1; ex.view = "browse"; loadMovies();
+      if (!ex.words.trim()) return;
+      ex.search = ex.words.trim(); ex.page = 1; ex.found = []; ex.view = "browse"; loadMovies();
     }, ex.words.trim() ? "on" : "off");
   }
 
@@ -1665,17 +1726,32 @@
     if (ex.view === "code") return drawCode();
     if (ex.view === "keys") return drawKeys();
     var movies = ex.tab === "movies";
-    xbtn("movies", 16, 14, 150, 44, function () { ex.tab = "movies"; ex.page = 1; loadMovies(); }, movies ? "on" : "");
-    xbtn("books", 174, 14, 150, 44, function () { ex.tab = "books"; ex.page = 1; loadBooks(); }, movies ? "" : "on");
+    xbtn("movies", 16, 14, 150, 44, function () { ++ex.req; ex.tab = "movies"; ex.level = "shelves"; ex.shelf = ex.col = -1; ex.search = ""; ex.items = []; ex.found = []; ex.note = ""; ex.page = 1; drawEx(); }, movies ? "on" : "");
+    xbtn("books", 174, 14, 150, 44, function () { ex.tab = "books"; ex.page = 1; ex.items = []; loadBooks(); }, movies ? "" : "on");
     xbtn("⌕ search", 700, 14, 150, 44, function () { ex.view = "keys"; drawEx(); }, movies ? "" : "off");
     xbtn("close ×", 858, 14, 150, 44, exClose);
-    if (movies) EX_SHELVES.forEach(function (s, i) {
-      xbtn(s[0], 16 + i * 166, 68, 158, 38, function () { ex.shelf = i; ex.query = s[1]; ex.page = 1; loadMovies(); }, ex.shelf === i ? "on" : "");
-    });
-    else (ex.books || []).slice(0, 9).forEach(function (s, i) {
+    if (movies && ex.level !== "shelves") {
+      xbtn("\u2039 back", 16, 68, 150, 38, goBack);
+      xline(ex.search ? "\"" + ex.search + "\" in " + scopeName() : scopeName(), 76).style.cssText += ";left:180px;right:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
+    }
+    if (movies && ex.level === "shelves") {
+      HUB.shelves.forEach(function (name, i) {
+        xbtn(name, 62 + (i % 2) * 455, 118 + Math.floor(i / 2) * 74, 445, 60, function () { ex.shelf = i; ex.level = "cols"; ex.page = 1; drawEx(); });
+      });
+    }
+    var list = null;
+    if (movies && ex.level === "cols") {
+      list = [["\u2661 everything on this shelf", -1]];
+      HUB.cols.forEach(function (c, i) { if (c[0] === ex.shelf) list.push([c[1], i]); });
+      list.slice((ex.page - 1) * 8, ex.page * 8).forEach(function (c, n) {
+        xbtn(c[0], 62, 118 + n * 47, 900, 41, function () { ex.col = c[1]; ex.page = 1; ex.search = ""; ex.found = []; loadMovies(); });
+      });
+      ex.more = ex.page * 8 < list.length;
+    }
+    if (!movies) (ex.books || []).slice(0, 9).forEach(function (s, i) {
       xbtn(s[1], 16 + i * 111, 68, 105, 38, function () { ex.bshelf = i; ex.page = 1; loadBooks(); }, ex.bshelf === i ? "on" : "").style.cssText += ";font-size:13px;line-height:16px;white-space:normal;padding:1px 3px";
     });
-    ex.items.forEach(function (it, i) {
+    if (!movies || ex.level === "results") ex.items.forEach(function (it, i) {
       if (movies) {
         var t = el("div", { "class": "xt" }, exSheet);
         t.style.cssText = "left:" + (16 + (i % 4) * 250) + "px;top:" + (118 + Math.floor(i / 4) * 188) + "px;width:242px;height:178px";
@@ -1685,9 +1761,10 @@
       } else xbtn(it.title, 62, 118 + i * 47, 900, 41, function () { act("book", it.id, it.title); });
     });
     xline(ex.note, 270);
+    function turn() { if (!movies) loadBooks(); else if (ex.level === "cols") drawEx(); else loadMovies(); }
     var video = S && S.mode === "sync", book = S && S.mode === "book";
-    xbtn("« prev", 16, 518, 140, 44, function () { ex.page--; movies ? loadMovies() : loadBooks(); }, ex.page > 1 ? "" : "off");
-    xbtn("next »", 164, 518, 140, 44, function () { ex.page++; movies ? loadMovies() : loadBooks(); }, ex.more ? "" : "off");
+    xbtn("« prev", 16, 518, 140, 44, function () { ex.page--; turn(); }, ex.page > 1 ? "" : "off");
+    xbtn("next »", 164, 518, 140, 44, function () { ex.page++; turn(); }, ex.more && !(movies && ex.level === "shelves") ? "" : "off");
     xbtn("play / pause", 362, 518, 190, 44, function () { act("toggle"); }, video ? "" : "off");
     xbtn("◀ book page", 668, 518, 166, 44, function () { act("page", "-1"); }, book ? "" : "off");
     xbtn("book page ▶", 842, 518, 166, 44, function () { act("page", "1"); }, book ? "" : "off");
