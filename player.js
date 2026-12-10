@@ -979,7 +979,7 @@
   }
   window.addEventListener("resize", fit); fit();
   setTimeout(fit, 500); setTimeout(fit, 2000);
-  function wantedTheme() { return themeName(Q.theme || (S && S.theme) || CFG.theme || "pink"); }
+  function wantedTheme() { return themeName(Q.theme || (S && S.theme) || CFG.theme || "nature"); }
   function drawTheme(t, now) {
     layer.textContent = ""; fx.textContent = ""; clockEls = []; dateEls = []; flames = [];
     C.setTransform(1, 0, 0, 1, 0, 0); C.clearRect(0, 0, W, H);
@@ -1456,6 +1456,8 @@
     ".t-win98 #ptv-card{background:#c0c0c0;color:#000;box-shadow:" + BEVEL + "}",
     ".t-win98 #ptv-bbar{display:block;position:absolute;left:3px;right:3px;top:3px;padding:4px 8px;font:bold 17px " + F_98 + ";color:#fff;background:linear-gradient(90deg,#000080,#1084d0)}",
     ".t-win98 #ptv-btitle{top:36px}",
+    ".ptv-turn{position:absolute;top:226px;width:80px;height:96px;line-height:92px;text-align:center;font-size:44px;cursor:pointer;border-radius:18px;background:rgba(255,252,242,.92);color:#3b3426;border:3px solid #6b7a4f;box-sizing:border-box}",
+    ".ptv-turn.off{opacity:.35;cursor:default}",
     ".t-win98 #ptv-bpage{top:60px;left:10px;right:10px;padding:6px 20px 0;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}"
   ].join("");
   var read = el("div", { id: "ptv-read" }, root);
@@ -1467,6 +1469,17 @@
   var bPage = el("div", { id: "ptv-bpage" }, card);
   var bFoot = el("div", { id: "ptv-bfoot" }, card);
   var bookId = null, bookPages = null, pagesSentFor = null;
+  var turnBack = el("div", { "class": "ptv-turn", text: "\u25C0" }, sheet);
+  var turnNext = el("div", { "class": "ptv-turn", text: "\u25B6" }, sheet);
+  turnBack.style.left = "16px"; turnNext.style.left = "928px";
+  turnBack.addEventListener("click", function () { turnPage(-1); });
+  turnNext.addEventListener("click", function () { turnPage(1); });
+  function turnPage(d) {
+    if (!bookPages || !S) return;
+    var to = (S.pos || 0) + d;
+    if (to < 0 || to >= bookPages.length) return;
+    act("page", String(d));
+  }
 
   function fitBook() {
     var w = document.documentElement.clientWidth || 1024, h = document.documentElement.clientHeight || 576;
@@ -1480,6 +1493,8 @@
     var i = Math.max(0, Math.min(bookPages.length - 1, S.pos || 0));
     bPage.textContent = bookPages[i];
     bFoot.textContent = "page " + (i + 1) + " of " + bookPages.length;
+    turnBack.className = "ptv-turn" + (i > 0 ? "" : " off");
+    turnNext.className = "ptv-turn" + (i < bookPages.length - 1 ? "" : " off");
     if (!S.dur && pagesSentFor !== S.v) { pagesSentFor = S.v; post("pages|" + S.v + "|" + bookPages.length); }
   }
 
@@ -1509,14 +1524,19 @@
   var EX_DISTURBING = /budd?[\s._-]*dwyer|\bsuicid(?:e|al)\b|\bgore\b|\bbehead(?:ing|ed)\b|\b(?:death|execution|murder)\s+(?:footage|video|on camera)\b|\bgraphic\s+violence\b/i;
   var EX_EXCLUDE = '(title:"Bud Dwyer" OR subject:"Bud Dwyer" OR description:"Bud Dwyer" OR title:"suicide footage" OR title:"death footage" OR subject:gore OR title:beheading OR title:"execution footage")';
   var EX_BLOCKED = new Set(HUB.bid);
-  var ex = { tab: "movies", level: "shelves", shelf: -1, col: -1, search: "", found: [], page: 1, items: [], more: false, req: 0,
+  var ex = { tab: "movies", genres: null, genre: -1, link: "", quick: false, level: "shelves", shelf: -1, col: -1, search: "", found: [], page: 1, items: [], more: false, req: 0,
              books: null, bshelf: 0, words: "", code: "", typed: "", view: "", pending: null, note: "" };
 
   var exStyle = el("style", null, document.head || document.body);
   exStyle.textContent = [
     "#ptv-exbtn{position:absolute;right:calc(14px*var(--k,1));top:calc(14px*var(--k,1));cursor:pointer;background:var(--tbg);color:var(--tfg);border:2px solid var(--tln);font:calc(24px*var(--k,1)) var(--font);padding:calc(6px*var(--k,1)) calc(14px*var(--k,1))}",
     "#ptv-ex{position:absolute;inset:0;display:none;overflow:hidden;background:var(--tbg);color:var(--tfg);font-family:var(--font)}",
+    ".t-pink #ptv-ex,.t-pink #ptv-exbtn,.t-nature #ptv-ex,.t-nature #ptv-exbtn,.t-seasons #ptv-ex,.t-seasons #ptv-exbtn{--tbg:#f4efe2;--tfg:#3b3426;--tln:#6b7a4f;--font:" + F_HAND + "}",
+    ".t-pink #ptv-ex,.t-nature #ptv-ex,.t-seasons #ptv-ex{background:linear-gradient(180deg,#d6e2de,#f4efe2 35%,#e2dec4)}",
+    ".t-pink .xb,.t-nature .xb,.t-seasons .xb,.t-pink .xt,.t-nature .xt,.t-seasons .xt,#ptv-exbtn{border-radius:14px 8px 14px 8px;background:rgba(255,252,242,.75)}",
+    ".t-pink .xb.on,.t-nature .xb.on,.t-seasons .xb.on{background:#5d6b45;color:#fbf7ea;border-color:#5d6b45}",
     ".t-win98 #ptv-ex,.t-win98 #ptv-exbtn{--tbg:#c0c0c0;--tfg:#000;--tln:#404040}",
+    ".xin{position:absolute;left:62px;width:900px;height:58px;box-sizing:border-box;font:22px sans-serif;padding:0 16px;border:2px solid var(--tln);border-radius:12px;background:#fffdf5;color:#222}",
     "#ptv-exsheet{position:absolute;left:0;top:0;width:1024px;height:576px;transform-origin:0 0}",
     ".xb{position:absolute;box-sizing:border-box;border:2px solid var(--tln);background:transparent;color:var(--tfg);font:19px var(--font);cursor:pointer;padding:0 6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center}",
     ".xb.on{background:var(--tfg);color:var(--tbg)}",
@@ -1664,18 +1684,71 @@
       .catch(function (e) { if (mine !== ex.req) return; ex.note = "can't load the books (" + e.message + ")"; drawEx(); });
   }
 
+  // ---- radio: the same station files the pop-up menu uses ----
+  var STATIONS = BOOKS.replace(/books\/$/, "stations/");
+  function stationText(file) { return fetch(STATIONS + file).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); }); }
+  function loadRadio() {
+    var mine = ++ex.req;
+    ex.items = []; ex.note = "tuning..."; drawEx();
+    (ex.genres ? Promise.resolve() : stationText("genres.txt").then(function (t) { ex.genres = rows(t).filter(function (f) { return f.length >= 4; }); }))
+      .then(function () { return ex.genre < 0 ? "" : stationText(ex.genres[ex.genre][0] + "-" + ex.page + ".txt"); })
+      .then(function (t) {
+        if (mine !== ex.req) return;
+        ex.items = rows(t).filter(function (f) { return f.length >= 3; }).map(function (f) { return { name: f[1], url: f[2] }; });
+        ex.more = ex.genre < 0 ? ex.page * 12 < ex.genres.length : ex.page < +ex.genres[ex.genre][3];
+        ex.note = ""; drawEx();
+      })
+      .catch(function (e) { if (mine !== ex.req) return; ex.note = "can't load the stations (" + e.message + ")"; drawEx(); });
+  }
+
+  function drawRadio() {
+    if (ex.genre < 0) {
+      (ex.genres || []).slice((ex.page - 1) * 12, ex.page * 12).forEach(function (g, i) {
+        xbtn(g[1], 62 + (i % 2) * 455, 118 + Math.floor(i / 2) * 65, 445, 55, function () { ex.genre = (ex.page - 1) * 12 + i; ex.page = 1; loadRadio(); });
+      });
+      return;
+    }
+    xbtn("\u2039 back", 16, 68, 150, 38, function () { ex.genre = -1; ex.page = 1; loadRadio(); });
+    xline(ex.genres[ex.genre][1] + "   (~ = might not play in SL)", 76).style.cssText += ";left:180px;right:180px";
+    ex.items.slice(0, 9).forEach(function (st, i) {
+      xbtn(st.name, 62, 114 + i * 44, 900, 40, function () { act("radio", st.url, st.name.replace(/^~ /, ""), ex.genres[ex.genre][1]); });
+    });
+  }
+
+  // ---- youtube: there is no free search without a Google key, so paste a link ----
+  function drawTube() {
+    xline("copy a YouTube link, click the box, press Ctrl+V, then play", 140);
+    var box = el("input", { type: "text", "class": "xin", placeholder: "https://youtu.be/..." }, exSheet);
+    box.style.top = "190px"; box.value = ex.link || "";
+    var go = function () {
+      var u = box.value.trim();
+      if (!/^(https?:\/\/)?([a-z]+\.)?(youtube\.com|youtu\.be|youtube-nocookie\.com)\//i.test(u) || !ytId(u)) { ex.note = "that isn't a YouTube video link"; drawEx(); return; }
+      if (!/^https?:/i.test(u)) u = "https://" + u;
+      ex.note = ""; act("youtube", u, "");
+    };
+    box.addEventListener("input", function () { ex.link = box.value; });
+    box.addEventListener("keydown", function (e) { if (e.key === "Enter") go(); });
+    xbtn("\u25B6 play", 412, 270, 200, 56, go, "on");
+    xline("if pasting doesn't work: touch the tv's body > load link", 350);
+  }
+
   // ---- talking to the tv ----
-  function remote(what, id, title) {
-    var body = [ex.code, what, id || "", String(title || "").replace(/[|\r\n]/g, " ").slice(0, 60)].join("|");
+  function remote(what, id, title, extra) {
+    var clean = function (v, n) { return String(v || "").replace(/[|\r\n]/g, " ").slice(0, n); };
+    var body = [ex.code, what, clean(id, 250), clean(title, 60), clean(extra, 40)].join("|");
     return fetch(reportUrl().replace(/\/report(\?|$)/, "/remote$1"), { method: "POST", body: body, cache: "no-store", headers: { "Content-Type": "text/plain" } })
       .then(function (r) { return r.text(); });
   }
-  function act(what, id, title) {
-    remote(what, id, title).then(function (answer) {
+  function act(what, id, title, extra) {
+    remote(what, id, title, extra).then(function (answer) {
       if (answer === "ok") {
-        if (what === "movie" || what === "book") exClose(); else { ex.note = ""; drawEx(); }
+        if (what === "page" && S && S.mode === "book") { S.pos = (S.pos || 0) + Number(id); drawPage(); }   // show it right away
+        if (what === "movie" || what === "book" || what === "radio" || what === "youtube" || ex.quick) exClose();
+        else { ex.note = ""; drawEx(); }
+        ex.quick = false;
       } else if (answer === "no") {
-        ex.pending = [what, id, title]; ex.code = ""; ex.view = "code";
+        if (!ex.view) { ex.quick = true; fitEx(); exWrap.style.display = "block"; exBtn.style.display = "none"; }
+        ex.pending = [what, id, title, extra]; ex.code = ""; ex.view = "code";
         ex.note = ex.typed ? "that code didn't work" : "";
         ex.typed = ""; drawEx();
       } else {
@@ -1692,7 +1765,7 @@
     xline((ex.typed + "····").slice(0, 4).split("").join("  "), 128).style.fontSize = "40px";
     ["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "cancel"].forEach(function (k, i) {
       xbtn(k, 362 + (i % 3) * 104, 200 + Math.floor(i / 3) * 70, 94, 60, function () {
-        if (k === "cancel") { ex.view = "browse"; ex.note = ""; ex.typed = ""; }
+        if (k === "cancel") { ex.note = ""; ex.typed = ""; if (ex.quick) { ex.quick = false; exClose(); return; } ex.view = "browse"; }
         else if (k === "⌫") ex.typed = ex.typed.slice(0, -1);
         else if (ex.typed.length < 4) ex.typed += k;
         if (ex.typed.length === 4 && ex.view === "code") {
@@ -1725,11 +1798,17 @@
     exSheet.textContent = "";
     if (ex.view === "code") return drawCode();
     if (ex.view === "keys") return drawKeys();
-    var movies = ex.tab === "movies";
-    xbtn("movies", 16, 14, 150, 44, function () { ++ex.req; ex.tab = "movies"; ex.level = "shelves"; ex.shelf = ex.col = -1; ex.search = ""; ex.items = []; ex.found = []; ex.note = ""; ex.page = 1; drawEx(); }, movies ? "on" : "");
-    xbtn("books", 174, 14, 150, 44, function () { ex.tab = "books"; ex.page = 1; ex.items = []; loadBooks(); }, movies ? "" : "on");
-    xbtn("⌕ search", 700, 14, 150, 44, function () { ex.view = "keys"; drawEx(); }, movies ? "" : "off");
-    xbtn("close ×", 858, 14, 150, 44, exClose);
+    var movies = ex.tab === "movies", books = ex.tab === "books", radio = ex.tab === "radio", tube = ex.tab === "youtube";
+    function tab(name) {
+      ++ex.req; ex.tab = name; ex.page = 1; ex.items = []; ex.note = ""; ex.more = false;
+      ex.level = "shelves"; ex.shelf = ex.col = ex.genre = -1; ex.search = ""; ex.found = [];
+      if (name === "books") loadBooks(); else if (name === "radio") loadRadio(); else drawEx();
+    }
+    ["movies", "books", "youtube", "radio"].forEach(function (n, i) {
+      xbtn(n, 16 + i * 138, 14, 130, 44, function () { tab(n); }, ex.tab === n ? "on" : "");
+    });
+    xbtn("\u2315 search", 700, 14, 150, 44, function () { ex.view = "keys"; drawEx(); }, movies ? "" : "off");
+    xbtn("close \u00D7", 858, 14, 150, 44, exClose);
     if (movies && ex.level !== "shelves") {
       xbtn("\u2039 back", 16, 68, 150, 38, goBack);
       xline(ex.search ? "\"" + ex.search + "\" in " + scopeName() : scopeName(), 76).style.cssText += ";left:180px;right:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
@@ -1748,10 +1827,12 @@
       });
       ex.more = ex.page * 8 < list.length;
     }
-    if (!movies) (ex.books || []).slice(0, 9).forEach(function (s, i) {
+    if (radio) drawRadio();
+    if (tube) drawTube();
+    if (books) (ex.books || []).slice(0, 9).forEach(function (s, i) {
       xbtn(s[1], 16 + i * 111, 68, 105, 38, function () { ex.bshelf = i; ex.page = 1; loadBooks(); }, ex.bshelf === i ? "on" : "").style.cssText += ";font-size:13px;line-height:16px;white-space:normal;padding:1px 3px";
     });
-    if (!movies || ex.level === "results") ex.items.forEach(function (it, i) {
+    if (books || (movies && ex.level === "results")) ex.items.forEach(function (it, i) {
       if (movies) {
         var t = el("div", { "class": "xt" }, exSheet);
         t.style.cssText = "left:" + (16 + (i % 4) * 250) + "px;top:" + (118 + Math.floor(i / 4) * 188) + "px;width:242px;height:178px";
@@ -1760,12 +1841,13 @@
         t.addEventListener("click", function () { act("movie", it.id, it.title); });
       } else xbtn(it.title, 62, 118 + i * 47, 900, 41, function () { act("book", it.id, it.title); });
     });
-    xline(ex.note, 270);
-    function turn() { if (!movies) loadBooks(); else if (ex.level === "cols") drawEx(); else loadMovies(); }
+    xline(ex.note, tube ? 410 : 270);
+    function turn() { if (books) loadBooks(); else if (radio) loadRadio(); else if (ex.level === "cols") drawEx(); else loadMovies(); }
     var video = S && S.mode === "sync", book = S && S.mode === "book";
     xbtn("« prev", 16, 518, 140, 44, function () { ex.page--; turn(); }, ex.page > 1 ? "" : "off");
     xbtn("next »", 164, 518, 140, 44, function () { ex.page++; turn(); }, ex.more && !(movies && ex.level === "shelves") ? "" : "off");
-    xbtn("play / pause", 362, 518, 190, 44, function () { act("toggle"); }, video ? "" : "off");
+    xbtn("play / pause", 330, 518, 170, 44, function () { act("toggle"); }, video ? "" : "off");
+    xbtn("\u25A0 stop", 508, 518, 130, 44, function () { act("stop"); }, S && S.mode ? "" : "off");
     xbtn("◀ book page", 668, 518, 166, 44, function () { act("page", "-1"); }, book ? "" : "off");
     xbtn("book page ▶", 842, 518, 166, 44, function () { act("page", "1"); }, book ? "" : "off");
   }
